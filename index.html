@@ -181,6 +181,14 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
 @media(max-width:720px){.sheet{grid-template-columns:1fr}}
 @media(max-width:600px){.head .actions{width:100%}.head .actions button{flex:1}}
+.pv{margin:14px 0 6px;border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--card)}
+.pvhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pvhead b{font:700 15px Sora,sans-serif}.pvhead .ghost{margin-left:auto;min-height:40px;padding:6px 14px}
+.pvbusy{font-size:13px;color:var(--mute)}
+.pvimg{display:block;margin:12px auto 0;padding:0;border:0;background:none;cursor:zoom-in;line-height:0}
+.pvimg img{max-width:100%;max-height:min(70vh,560px);width:auto;height:auto;border-radius:6px;box-shadow:0 6px 24px #0003;background:#eee;aspect-ratio:4/5}
+.pv.closed .pvimg{display:none}
+.edithead{font:700 17px Sora,sans-serif;margin:18px 0 10px}
+@media(max-width:600px){.pvimg img{max-height:none;width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea img{width:100%}}
 </style>
@@ -220,6 +228,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <button role="radio" data-tpl="J" aria-checked="false"><b>J</b>Groups: taped gallery</button>
       </div>
       <div class="movebar" id="moveBar" hidden><span id="moveTxt"></span><button class="secondary" id="moveBtn">Share them with everyone</button></div>
+      <section class="pv" id="pv" aria-label="Preview of the printed picture">
+        <div class="pvhead"><b>Preview: how it prints</b><span class="pvbusy" id="pvBusy" hidden>Updating…</span><button class="ghost" id="pvToggle" aria-expanded="true">Hide preview</button></div>
+        <button class="pvimg" id="pvOpen" aria-label="Open the printable picture full size"><img id="pvImg" alt="Preview of the printed collage"></button>
+      </section>
+      <h2 class="edithead" id="editHead">Tap a photo below to change it</h2>
       <div class="board" id="board"></div>
       <p class="note">Tap any photo to pick a new one from your gallery, take one with your camera, or rename it. Every frame starts as a numbered placeholder.</p>
       <section class="activity" id="activity" hidden><h2>Recent changes</h2><ul id="actList"></ul></section>
@@ -562,7 +575,7 @@ vc.addEventListener('input',e=>{const t=isEd(e.target);if(!t)return;const v=t.te
   if(t.dataset.label)state.names[t.dataset.label]=v;
   else if(t.dataset.glabel)state.gnames[t.dataset.glabel]=v;
   else if(t.dataset.field){state[t.dataset.field]=v;if(t.dataset.field==='title')$('brandName').textContent=v}
-  save()});
+  save();schedulePreview()});
 vc.addEventListener('focusout',e=>{const t=isEd(e.target);if(!t)return;const v=t.textContent.trim();
   if(!v){t.textContent=t.dataset.was||'';t.dispatchEvent(new Event('input',{bubbles:true}))}
   else if(v!==t.dataset.was){toast('Saved "'+v+'"');
@@ -731,6 +744,19 @@ $('dlBtn').onclick=async()=>{if(!blob)return;const fn='family-collage.png';
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(state.url||location.href);toast('Link copied')}catch(e){toast('Copy failed, select the link below instead')}};
 $('nativeShare').onclick=async()=>{try{await navigator.share({files:[new File([blob],'family-collage.png',{type:'image/png'})],title:state.title})}catch(e){}};
 
+// live preview of the real printed picture: redrawn a moment after anything changes
+let pvSig='',pvTimer=0,pvRun=0;const PV_KEY='familyCollage.preview';
+const pvOn=()=>{try{return localStorage.getItem(PV_KEY)!=='off'}catch(e){return true}};
+function setPv(on){$('pv').classList.toggle('closed',!on);$('pvToggle').textContent=on?'Hide preview':'Show preview';$('pvToggle').setAttribute('aria-expanded',on);try{localStorage.setItem(PV_KEY,on?'on':'off')}catch(e){}if(on){pvSig='';schedulePreview()}}
+function schedulePreview(){if(!pvOn())return;const sig=JSON.stringify([state.tpl,state.labels,state.title,state.sub,state.photos,state.names,state.gnames]);
+  if(sig===pvSig)return;pvSig=sig;clearTimeout(pvTimer);$('pvBusy').hidden=false;
+  pvTimer=setTimeout(async()=>{const run=++pvRun;try{const c=await compose();if(run!==pvRun)return;
+    const s=document.createElement('canvas');s.width=720;s.height=900;s.getContext('2d').drawImage(c,0,0,720,900);
+    $('pvImg').src=s.toDataURL('image/jpeg',.85)}catch(e){}if(run===pvRun)$('pvBusy').hidden=true},700)}
+$('pvToggle').onclick=()=>setPv($('pv').classList.contains('closed'));
+$('pvOpen').onclick=()=>$('genBtn').click();
+const _renderBoard=renderBoard;renderBoard=function(){_renderBoard();schedulePreview()};
+setPv(pvOn());
 renderBoard();
 
 // ---- shared storage on Supabase: anyone with the link sees the collage; the family passcode lets them change it ----
