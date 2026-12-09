@@ -70,6 +70,18 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:
 .activity img{width:28px;height:28px;border-radius:50%;flex:none}
 .activity time{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap;padding-left:8px}
 .psheet{background:var(--bg);color:var(--ink);border-radius:20px;width:min(760px,100%);max-height:calc(100% - 8px);overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:20px}
+.bgsheet{grid-template-columns:1fr;width:min(520px,100%);gap:16px}
+.bgsheet h2{margin:0;font-size:24px}.bgfor{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.bgh{margin:0 0 8px;font:700 15px Sora,sans-serif}
+.bgprev{height:110px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:#fff center/cover no-repeat}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:10px}
+.swatches button,.swatches label{aspect-ratio:1;min-height:44px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer;position:relative;display:grid;place-items:center}
+.swatches [aria-checked=true]{outline:3px solid #e5482f;outline-offset:2px}
+.swatches label{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);color:#fff;font:800 20px/1 Sora,sans-serif;text-shadow:0 1px 3px #000}
+.swatches label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.bgimgrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bgimgrow .big{min-height:48px;font-size:15px}
+.bgsheet .row{display:flex;gap:10px}.bgsheet .row button{flex:1;justify-content:center;min-height:48px}
+@media(max-width:640px){.bgimgrow{grid-template-columns:1fr}.bgprev{height:80px}#bgDlg{place-items:end stretch;padding:0}.bgsheet{border-radius:20px 20px 0 0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}}
 .shleft{display:grid;gap:10px;align-content:start;min-width:0}
 #shPh{aspect-ratio:var(--fa,1);width:min(100%,calc(46vh * var(--fa,1)));justify-self:center;border-radius:6px;overflow:hidden;position:relative;background:#ddd;box-shadow:0 0 0 3px #fff,0 4px 16px #0004}
 #shPh.canadj{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -190,7 +202,7 @@ h3{margin:28px 0 12px;font-size:20px}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
 @media(max-width:720px){.sheet{grid-template-columns:1fr}}
-@media(max-width:600px){.head .actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.head .actions button{min-width:0;width:100%;justify-content:center;white-space:nowrap;margin:0}.head .actions #genBtn{grid-column:1/-1;order:-1}}
+@media(max-width:600px){.head .actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.head .actions button{min-width:0;width:100%;justify-content:center;white-space:nowrap;margin:0}.head .actions #genBtn{grid-column:1/-1;order:-1}.head .actions #bgBtn{grid-column:1/-1}}
 .pv{margin:14px 0 6px;border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--card)}
 .pvhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pvhead b{font:700 15px Sora,sans-serif}.pvhead .ghost{margin-left:auto;min-height:40px;padding:6px 14px}
 .pvbusy{font-size:13px;color:var(--mute)}
@@ -223,6 +235,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
           <button class="ghost" id="labelsBtn" role="switch" aria-checked="true"><span class="sw" aria-hidden="true"></span> Names shown</button>
           <button class="primary" id="genBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 16 5-5 5 5 3-3 5 5"/></svg>Make printable image</button>
           <button class="ghost" id="editBtn">Edit photos</button>
+          <button class="ghost" id="bgBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg>Background</button>
         </div>
       </div>
       <div class="picker" role="radiogroup" aria-label="Layout">
@@ -288,12 +301,29 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     </div>
   </div>
 </div>
+<div class="modal" id="bgDlg" role="dialog" aria-modal="true" aria-labelledby="bgTitle">
+  <div class="psheet bgsheet">
+    <div><h2 id="bgTitle">Background</h2><p class="bgfor" id="bgFor"></p></div>
+    <div class="bgprev" id="bgPrev"></div>
+    <div><h3 class="bgh">Color</h3>
+      <div class="swatches" id="bgSw" role="radiogroup" aria-label="Background color"></div>
+    </div>
+    <div><h3 class="bgh">Image</h3>
+      <div class="bgimgrow">
+        <span class="btn secondary file big"><span id="bgImgT">Choose background image</span><input type="file" accept="image/*" id="bgFile" aria-label="Choose a background image"></span>
+        <button class="ghost big" id="bgNoImg" type="button">Remove image</button>
+      </div>
+    </div>
+    <div class="row"><button class="ghost" id="bgReset" type="button">Use the layout's own</button><button class="primary" id="bgDone" type="button">Done</button></div>
+  </div>
+</div>
+
 <div class="modal" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="psheet">
     <div class="shleft">
       <div class="ph" id="shPh"></div>
       <div class="adj" id="shAdj" hidden>
-        <p class="adjhint">Drag to move · pinch with two fingers to zoom and turn</p>
+        <p class="adjhint"><b id="adjFor"></b><br>Drag to move · pinch with two fingers to zoom and turn</p>
         <label class="slide"><span>Zoom</span><input type="range" id="adjZ" min="1" max="4" step="0.01" aria-label="Zoom"></label>
         <label class="slide"><span>Turn</span><input type="range" id="adjR" min="-180" max="180" step="1" aria-label="Turn"></label>
         <div class="row"><button class="ghost" id="adjTurn" type="button">↻ Turn 90°</button><button class="ghost" id="adjReset" type="button">Reset</button></div>
@@ -336,7 +366,7 @@ const CORE=GROUPS.flatMap(g=>g.slots);
 const MORE={id:'more',name:'More group photos',slots:[['x1','Siblings'],['x2','Grandkids'],['x3','Everyone'],['x4','Cousins'],['x5','Holidays'],['x6','Beach day'],['x7','Birthdays'],['x8','Reunion']].map(([id,name])=>({id,name}))};
 MORE.slots.forEach(s=>{s.num=++n;s.tint=TINTS[(s.num*3)%TINTS.length]});
 const ALL=CORE.concat(MORE.slots);
-const blank=()=>({tpl:'B',title:'Our Family',sub:'Together, 2026',url:'',photos:{},names:{},gnames:{},adj:{}});
+const blank=()=>({tpl:'B',title:'Our Family',sub:'Together, 2026',url:'',photos:{},names:{},gnames:{},adj:{},bg:{}});
 let state=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)state=Object.assign(blank(),s)}catch(e){}
 // the layout and the names switch are each person's own view, kept in their browser
@@ -400,14 +430,20 @@ const stockOf=s=>'ph/'+s.id+'.jpg';
 // where a photo sits in its frame: x,y = the point of the photo shown at the frame's centre (0..1),
 // z = zoom (1 = just fills the frame), r = turn in degrees. Never leaves an empty corner.
 const ADJ0={x:.5,y:.5,z:1,r:0};
-const adjOf=id=>(state.adj&&state.adj[id])||ADJ0;
+// kept separately for each layout, because every layout gives the photo a different frame shape
+const curAdj=id=>((state.adj&&state.adj[id])||{})[state.tpl]||null;
+const adjOf=id=>curAdj(id)||ADJ0;
 function fitPlace(W,H,fw,fh,a){const t=(a.r||0)*Math.PI/180,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t));
   const bw=fw*c+fh*s,bh=fw*s+fh*c,k=Math.max(bw/W,bh/H)*(a.z||1),ex=bw/2/k,ey=bh/2/k;
   const cl=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,v));
   return {t,k,cx:cl(a.x*W,ex,W-ex),cy:cl(a.y*H,ey,H-ey)}}
+const bgCur=()=>(state.bg||{})[state.tpl]||null;
+// paints the chosen background (if any) on the printable image; false = use the layout's own
+async function paintBg(x,w,h,def){const b=bgCur();if(!b)return false;x.fillStyle=b.color||def||'#ffffff';x.fillRect(0,0,w,h);
+  if(b.img){const im=await imgOf(b.img);if(im){const k=Math.max(w/im.width,h/im.height);x.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k)}}return true}
 const FA={};// each photo's frame shape in the printed picture, noted while drawing it
 function drawCover(x,im,px,py,iw,ih,s,yb){
-  if(state.photos[s.id]){FA[s.id]=iw/ih;const q=fitPlace(im.width,im.height,iw,ih,adjOf(s.id));
+  if(state.photos[s.id]){FA[state.tpl+s.id]=iw/ih;const q=fitPlace(im.width,im.height,iw,ih,adjOf(s.id));
     x.save();x.translate(px+iw/2,py+ih/2);x.rotate(q.t);x.scale(q.k,q.k);x.drawImage(im,-q.cx,-q.cy);x.restore();return}
   const k=Math.max(iw/im.width,ih/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,px+(iw-dw)/2,py+(ih-dh)*(yb??.5),dw,dh)}
 function fitImg(img){const p=img.parentElement,W=img.naturalWidth,H=img.naturalHeight;if(!p||!W)return;
@@ -586,9 +622,9 @@ document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{state.tpl=b.da
 const isEd=t=>t.closest&&t.closest('[contenteditable]');
 const VIEWONLY='You can look at this collage, but only people the owner invites as editors can change it.';
 function openSheet(id){if(!canWrite)return toast(VIEWONLY);if(!ready)return toast('Still loading the shared collage…');
-  shId=id;shAdj0=JSON.stringify(state.adj[id]||null);refreshSheet(true);$('sheet').classList.add('open');}
+  shId=id;shAdj0=JSON.stringify(curAdj(id));refreshSheet(true);$('sheet').classList.add('open');}
 // the frame shape this photo has in the printed picture (falls back to its shape on screen)
-function frameShape(id){let a=FA[id];if(!a){const p=document.querySelector(`#board [data-slot="${id}"] img[data-adj]`);const e=p&&p.parentElement;if(e&&e.clientHeight)a=e.clientWidth/e.clientHeight}
+function frameShape(id){let a=FA[state.tpl+id];if(!a){const p=document.querySelector(`#board [data-slot="${id}"] img[data-adj]`);const e=p&&p.parentElement;if(e&&e.clientHeight)a=e.clientWidth/e.clientHeight}
   return Math.min(2.2,Math.max(.45,a||1))}
 function refreshSheet(first){if(!shId)return;const s=ALL.find(q=>q.id===shId),has=!!state.photos[s.id];
   $('shTitle').textContent='Photo '+s.num;$('shPh').style.setProperty('--fa',frameShape(s.id));
@@ -598,15 +634,15 @@ function refreshSheet(first){if(!shId)return;const s=ALL.find(q=>q.id===shId),ha
   if(first||document.activeElement!==$('shName'))$('shName').value=nameOf(s)}
 function closeSheet(){if(!shId)return;const id=shId,v=$('shName').value.replace(/\s+/g,' ').trim(),s=ALL.find(q=>q.id===id);
   shId=null;$('sheet').classList.remove('open');pts.clear();
-  const a=state.adj[id]||null;
-  if(JSON.stringify(a)!==shAdj0&&state.photos[id]){save();if(DB)putSlot(id,{adj:a});renderAll();toast('Photo '+s.num+' position saved')}
+  const a=curAdj(id);
+  if(JSON.stringify(a)!==shAdj0&&state.photos[id]){save();if(DB)putSlot(id,{adj:a,tpl:state.tpl});renderAll();toast('Photo '+s.num+' position saved for layout '+state.tpl)}
   if(v&&v!==nameOf(s)){state.names[id]=v;save();if(DB)putSlot(id,{name:v});renderAll();toast('Saved "'+v+'"')}}
 // ---- move / zoom / turn the photo inside its frame ----
 let shAdj0='null';const pts=new Map();let g0=null;
 const r3=v=>Math.round(v*1000)/1000,wrapDeg=r=>{r=((r+180)%360+360)%360-180;return r===-180?180:r};
-function syncAdj(){const a=adjOf(shId);$('adjZ').value=a.z;$('adjR').value=a.r}
+function syncAdj(){const a=adjOf(shId),b=document.querySelector(`[data-tpl="${state.tpl}"]`);$('adjFor').textContent='Fitting for layout '+state.tpl+(b?' ('+b.lastChild.textContent.trim()+')':'')+' only';$('adjZ').value=a.z;$('adjR').value=a.r}
 function setAdj(a){if(!shId)return;a={x:r3(Math.min(1,Math.max(0,a.x))),y:r3(Math.min(1,Math.max(0,a.y))),z:r3(Math.min(4,Math.max(1,a.z))),r:Math.round(wrapDeg(a.r)*10)/10};
-  if(Math.abs(a.x-.5)<.002&&Math.abs(a.y-.5)<.002&&a.z===1&&a.r===0)delete state.adj[shId];else state.adj[shId]=a;
+  const m={...(state.adj[shId]||{})};if(Math.abs(a.x-.5)<.002&&Math.abs(a.y-.5)<.002&&a.z===1&&a.r===0)delete m[state.tpl];else m[state.tpl]=a;if(Object.keys(m).length)state.adj[shId]=m;else delete state.adj[shId];
   fitAll();syncAdj();schedulePreview()}
 const shImg=()=>$('shPh').querySelector('img[data-adj]');
 function snapG(){g0={a:{...adjOf(shId)},p:[...pts.values()].map(o=>({...o}))}}
@@ -728,8 +764,9 @@ async function drawCell(x,r,L){
 }
 async function composeL(L){
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  x.scale(W/1000,H/1250);x.fillStyle=L.bg;x.fillRect(0,0,1000,1250);
-  if(L.bgFn){const b=await imgOf(bgOf(L));if(b)x.drawImage(b,0,0,1000,1250)}
+  x.scale(W/1000,H/1250);
+  if(!(await paintBg(x,1000,1250,L.bg))){x.fillStyle=L.bg;x.fillRect(0,0,1000,1250);
+    if(L.bgFn){const b=await imgOf(bgOf(L));if(b)x.drawImage(b,0,0,1000,1250)}}
   if(L.before)paintDeco(x,L.before);
   if(L.crown){const k=L.crown;x.save();x.translate(k.x,k.y);x.beginPath();k.shapes.forEach(([cx,cy,rx,ry])=>{x.moveTo(cx+rx,cy);x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2)});x.clip();
     for(const r of L.rects)await drawCell(x,r,L);x.restore()}
@@ -757,7 +794,7 @@ async function frameB(x,s,X,Y,w,h,b,m){
 }
 async function composeB(){
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  x.scale(W/1000,H/1250);x.fillStyle='#fbfbf9';x.fillRect(0,0,1000,1250);
+  x.scale(W/1000,H/1250);if(!(await paintBg(x,1000,1250,'#fbfbf9'))){x.fillStyle='#fbfbf9';x.fillRect(0,0,1000,1250)}
   x.fillStyle='#1b1b1b';x.fill(new Path2D(DECO.trunk));
   x.strokeStyle='#1b1b1b';x.lineCap='round';DECO.br.forEach(b=>{x.lineWidth=b.w;x.stroke(new Path2D(b.d))});
   DECO.leaves.forEach(l=>{x.save();x.translate(l.x,l.y);x.rotate(l.a*Math.PI/180);x.fillStyle=l.c;x.beginPath();x.ellipse(0,0,15*l.s,7*l.s,0,0,7);x.fill();x.restore()});
@@ -780,7 +817,7 @@ async function composeB(){
 }
 async function composeA(){
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  x.fillStyle='#ffcf3f';x.fillRect(0,0,W,H);
+  if(!(await paintBg(x,W,H,'#ffcf3f'))){x.fillStyle='#ffcf3f';x.fillRect(0,0,W,H)}
   x.fillStyle='#1d1a24';x.textAlign='center';x.font='800 120px Sora';x.fillText(state.title,W/2,200,W-200);
   x.fillStyle='#5c4a14';x.font='600 80px Caveat';x.fillText(state.sub,W/2,295,W-200);
   // same 8x10 grid as the page, with a little overlap so it reads as one collage
@@ -817,14 +854,47 @@ $('nativeShare').onclick=async()=>{try{await navigator.share({files:[new File([b
 let pvSig='',pvTimer=0,pvRun=0;const PV_KEY='familyCollage.preview';
 const pvOn=()=>{try{return localStorage.getItem(PV_KEY)!=='off'}catch(e){return true}};
 function setPv(on){$('pv').classList.toggle('closed',!on);$('pvToggle').textContent=on?'Hide preview':'Show preview';$('pvToggle').setAttribute('aria-expanded',on);try{localStorage.setItem(PV_KEY,on?'on':'off')}catch(e){}if(on){pvSig='';schedulePreview()}}
-function schedulePreview(){if(!pvOn())return;const sig=JSON.stringify([state.tpl,state.labels,state.title,state.sub,state.photos,state.names,state.gnames,state.adj]);
+function schedulePreview(){if(!pvOn())return;const sig=JSON.stringify([state.tpl,state.labels,state.title,state.sub,state.photos,state.names,state.gnames,state.adj,state.bg]);
   if(sig===pvSig)return;pvSig=sig;clearTimeout(pvTimer);$('pvBusy').hidden=false;
   pvTimer=setTimeout(async()=>{const run=++pvRun;try{const c=await compose();if(run!==pvRun)return;
     const s=document.createElement('canvas');s.width=720;s.height=900;s.getContext('2d').drawImage(c,0,0,720,900);
     $('pvImg').src=s.toDataURL('image/jpeg',.85)}catch(e){}if(run===pvRun)$('pvBusy').hidden=true},700)}
 $('pvToggle').onclick=()=>setPv($('pv').classList.contains('closed'));
 $('pvOpen').onclick=()=>$('genBtn').click();
-const _renderBoard=renderBoard;renderBoard=function(){_renderBoard();schedulePreview()};
+// ---- background of the current layout: a color and/or an image, kept per layout, shared ----
+const BG_COLORS=['#ffffff','#f6f1e7','#f3e3d3','#eedcd2','#fde2e4','#ffcf3f','#d8ecd9','#dcebf7','#e6e0f3','#2f2a36','#1f3b2d','#14213d','#6e4224','#000000'];
+function applyBg(){const b=bgCur();const el=LAYS[state.tpl]?$('board').querySelector('.lay'):state.tpl==='B'?$('board').querySelector('.tree'):$('board');
+  if(!el)return;$('board').style.background='';el.style.background=b?(b.img?`url("${b.img}") center/cover no-repeat ${b.color||'#ffffff'}`:b.color):''}
+let bgEdit=null;// {tpl,color,img,jpeg,was} while the panel is open
+function bgName(){const b=document.querySelector(`[data-tpl="${state.tpl}"]`);return 'Layout '+state.tpl+(b?' ('+b.lastChild.textContent.trim()+')':'')}
+function bgLive(){if(!bgEdit)return;state.bg=state.bg||{};if(bgEdit.color||bgEdit.img)state.bg[state.tpl]={color:bgEdit.color,img:bgEdit.img};else delete state.bg[state.tpl];
+  const b=bgCur();$('bgPrev').style.background=b?(b.img?`url("${b.img}") center/cover no-repeat ${b.color||'#fff'}`:b.color):'repeating-linear-gradient(45deg,#ddd 0 10px,#eee 10px 20px)';
+  $('bgPrev').textContent='';if(!b){const s=document.createElement('span');s.textContent="The layout's own background";s.style.cssText='display:grid;place-items:center;height:100%;font-size:13px;color:#555';$('bgPrev').append(s)}
+  $('bgSw').querySelectorAll('[data-c]').forEach(e=>e.setAttribute('aria-checked',e.dataset.c===bgEdit.color));
+  $('bgNoImg').hidden=!bgEdit.img;$('bgImgT').textContent=bgEdit.img?'Choose a different image':'Choose background image';
+  applyBg();schedulePreview()}
+$('bgSw').innerHTML=BG_COLORS.map(c=>`<button type="button" role="radio" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')+`<label title="Pick any color" aria-label="Pick any color">+<input type="color" id="bgPick" value="#88aacc"></label>`;
+$('bgSw').addEventListener('click',e=>{const t=e.target.closest('[data-c]');if(t&&bgEdit){bgEdit.color=t.dataset.c;bgLive()}});
+$('bgPick').addEventListener('input',e=>{if(bgEdit){bgEdit.color=e.target.value.toLowerCase();bgLive()}});
+$('bgBtn').onclick=()=>{if(!canWrite)return toast(VIEWONLY);if(!ready)return toast('Still loading the shared collage…');const b=bgCur();
+  bgEdit={tpl:state.tpl,color:b&&b.color||null,img:b&&b.img||null,jpeg:null,was:JSON.stringify(b||null)};
+  $('bgFor').textContent=bgName()+' only · saved for everyone';$('bgDlg').classList.add('open');bgLive()};
+$('bgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||!bgEdit)return;if(f.type&&!f.type.startsWith('image/'))return toast('That file is not a photo.');
+  const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);const d=c.toDataURL('image/jpeg',.86);bgEdit.img=d;bgEdit.jpeg=d.split(',')[1];bgLive()};
+  im.onerror=()=>{URL.revokeObjectURL(url);toast("Couldn't open that image. Try another one.")};im.src=url};
+$('bgNoImg').onclick=()=>{if(!bgEdit)return;bgEdit.img=null;bgEdit.jpeg=null;bgLive()};
+$('bgReset').onclick=()=>{if(!bgEdit)return;bgEdit.color=null;bgEdit.img=null;bgEdit.jpeg=null;bgLive()};
+async function closeBg(){if(!bgEdit)return;const e=bgEdit;bgEdit=null;$('bgDlg').classList.remove('open');
+  const now_=bgCur();if(JSON.stringify(now_||null)===e.was&&!e.jpeg)return;save();
+  if(!DB)return toast('Background saved');
+  toast(e.jpeg?'Uploading background…':'Saving background…');
+  const r=await call({op:'bg',tpl:e.tpl,color:e.color,image:e.jpeg?undefined:e.img?'keep':null,jpeg:e.jpeg||undefined});
+  if(r){toast('Background saved for '+('Layout '+e.tpl));shared.settings={...shared.settings,at:Date.now()}}
+  load()}
+$('bgDone').onclick=closeBg;$('bgDlg').addEventListener('click',e=>{if(e.target.id==='bgDlg')closeBg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bgEdit)closeBg()});
+const _renderBoard=renderBoard;renderBoard=function(){_renderBoard();applyBg();schedulePreview()};
 setPv(pvOn());
 renderBoard();
 
@@ -837,10 +907,12 @@ const str=(v,n)=>typeof v==='string'?v.slice(0,n):null;
 const okPhoto=v=>typeof v==='string'&&v.startsWith(PHOTO_BASE)&&/^[A-Za-z0-9_.-]+\.jpg$/.test(v.slice(PHOTO_BASE.length));
 const okAdj=a=>a&&typeof a==='object'&&['x','y','z','r'].every(k=>Number.isFinite(a[k]))?{x:Math.min(1,Math.max(0,a.x)),y:Math.min(1,Math.max(0,a.y)),z:Math.min(4,Math.max(1,a.z)),r:Math.min(180,Math.max(-180,a.r))}:null;
 function applyShared(){const editing=shId?state.adj[shId]:undefined;state.photos={};state.names={};state.gnames={};state.adj={};
-  for(const s of ALL){const d=shared.slots[s.id];if(!d)continue;if(okPhoto(d.photo))state.photos[s.id]=d.photo;const nm=str(d.name,60);if(nm)state.names[s.id]=nm;const a=okAdj(d.adj);if(a&&state.photos[s.id])state.adj[s.id]=a}
+  for(const s of ALL){const d=shared.slots[s.id];if(!d)continue;if(okPhoto(d.photo))state.photos[s.id]=d.photo;const nm=str(d.name,60);if(nm)state.names[s.id]=nm;if(state.photos[s.id]&&d.adj&&typeof d.adj==='object'){const m={};for(const [k,v] of Object.entries(d.adj)){const a=(/^[A-J]$/.test(k)||k==='old')&&okAdj(v);if(a)m[k]=a}if(Object.keys(m).length)state.adj[s.id]=m}}
   if(shId){if(editing)state.adj[shId]=editing;else delete state.adj[shId]}// keep what someone is adjusting right now
   for(const g of GROUPS){const d=shared.groups[g.id],nm=d&&str(d.name,60);if(nm)state.gnames[g.id]=nm}
-  const st=shared.settings||{},b=blank();state.title=str(st.title,60)||b.title;state.sub=str(st.sub,80)||b.sub;
+  const st=shared.settings||{},b=blank();state.bg={};if(st.bg&&typeof st.bg==='object')for(const [k,v] of Object.entries(st.bg)){if(!/^[A-J]$/.test(k)||!v||typeof v!=='object')continue;const c=typeof v.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(v.color)?v.color:null,i=okPhoto(v.img)?v.img:null;if(c||i)state.bg[k]={color:c,img:i}}
+  if(bgEdit){if(bgEdit.color||bgEdit.img)state.bg[bgEdit.tpl]={color:bgEdit.color,img:bgEdit.img};else delete state.bg[bgEdit.tpl]}// keep what someone is choosing right now
+  state.title=str(st.title,60)||b.title;state.sub=str(st.sub,80)||b.sub;
   const u=str(st.url,300);state.url=u&&/^https:\/\//.test(u)?u:b.url;$('brandName').textContent=state.title}
 const busy=()=>{const a=document.activeElement;return !!a&&(a.isContentEditable||(a.tagName==='INPUT'&&a.type!=='file'))};
 function refresh(){if(busy()){pending=true;return}pending=false;renderAll()}
@@ -869,7 +941,7 @@ function call(body){const run=async()=>{let pass=await getPass();
   const p=chain.then(run,run);chain=p.catch(()=>{});return p}
 const now=()=>Date.now();
 async function putSlot(id,patch){const c=shared.slots[id]||{};
-  if('adj' in patch){shared.slots[id]={...c,adj:patch.adj,at:now()};const r=await call({op:'adjust',id,adj:patch.adj});if(r)load();return r}
+  if('adj' in patch){const m={...((c.adj&&typeof c.adj==='object')?c.adj:{})};if(patch.adj)m[patch.tpl]=patch.adj;else delete m[patch.tpl];shared.slots[id]={...c,adj:m,at:now()};const r=await call({op:'adjust',id,tpl:patch.tpl,adj:patch.adj});if(r)load();return r}
   if('photo' in patch&&!patch.photo){shared.slots[id]={...c,photo:null,at:now()};const r=await call({op:'remove',id});if(r)load();return r}
   if(patch.name){shared.slots[id]={...c,name:patch.name,at:now()};const r=await call({op:'name',id,name:patch.name});if(r)load();return r}}
 async function putGroup(gid,name){shared.groups[gid]={name,at:now()};const r=await call({op:'group',id:gid,name});if(r)load();return r}
@@ -887,7 +959,7 @@ function renderActivity(){const box=$('activity');if(!DB){box.hidden=true;return
   const items=[];
   for(const s of ALL){const d=shared.slots[s.id];if(d&&d.at)items.push({at:d.at,what:'Photo '+s.num+' ('+nameOf(s)+') changed'})}
   for(const g of GROUPS){const d=shared.groups[g.id];if(d&&d.at)items.push({at:d.at,what:'Family name "'+gName(g)+'" changed'})}
-  if(shared.settings.at)items.push({at:shared.settings.at,what:'Title changed'});
+  if(shared.settings.at)items.push({at:shared.settings.at,what:'Title or background changed'});
   items.sort((a,b)=>b.at-a.at);box.hidden=false;const ul=$('actList');ul.replaceChildren();
   if(!items.length){const li=document.createElement('li');li.textContent='No changes yet. Tap a photo to add one.';ul.append(li);return}
   for(const i of items.slice(0,10)){const li=document.createElement('li'),t=document.createElement('span'),tm=document.createElement('time');t.textContent=i.what;tm.textContent=ago(i.at);li.append(t,tm);ul.append(li)}}
@@ -907,7 +979,7 @@ function load(){if(loading)return loading;
     const at=r=>Date.parse(r.updated_at)||0;
     shared.slots={};for(const r of sl)shared.slots[r.id]={name:r.name,photo:r.photo,adj:r.adj,at:at(r)};
     shared.groups={};for(const r of gr)shared.groups[r.id]={name:r.name,at:at(r)};
-    const s=se[0];shared.settings=s?{title:s.title,sub:s.sub,url:s.url,at:at(s)}:{};
+    const s=se[0];shared.settings=s?{title:s.title,sub:s.sub,url:s.url,bg:s.bg,at:at(s)}:{};
     applyShared();refresh();return true}).finally(()=>{loading=null});
   return loading}
 async function connect(){
