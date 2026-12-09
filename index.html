@@ -180,7 +180,7 @@ h3{margin:28px 0 12px;font-size:20px}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
 @media(max-width:720px){.sheet{grid-template-columns:1fr}}
-@media(max-width:600px){.head .actions{width:100%}.head .actions button{flex:1}}
+@media(max-width:600px){.head .actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.head .actions button{min-width:0;width:100%;justify-content:center;white-space:nowrap;margin:0}.head .actions #genBtn{grid-column:1/-1;order:-1}}
 .pv{margin:14px 0 6px;border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--card)}
 .pvhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pvhead b{font:700 15px Sora,sans-serif}.pvhead .ghost{margin-left:auto;min-height:40px;padding:6px 14px}
 .pvbusy{font-size:13px;color:var(--mute)}
