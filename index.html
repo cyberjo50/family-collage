@@ -70,13 +70,23 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:
 .activity img{width:28px;height:28px;border-radius:50%;flex:none}
 .activity time{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap;padding-left:8px}
 .psheet{background:var(--bg);color:var(--ink);border-radius:20px;width:min(760px,100%);max-height:calc(100% - 8px);overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:20px}
-.psheet>.ph{aspect-ratio:1;border-radius:12px;overflow:hidden;position:relative;background:#ddd;align-self:start}
+.shleft{display:grid;gap:10px;align-content:start;min-width:0}
+#shPh{aspect-ratio:var(--fa,1);width:min(100%,calc(46vh * var(--fa,1)));justify-self:center;border-radius:6px;overflow:hidden;position:relative;background:#ddd;box-shadow:0 0 0 3px #fff,0 4px 16px #0004}
+#shPh.canadj{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#shPh.canadj:active{cursor:grabbing}
+#shPh.canadj::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff6,#fff6) 33.33% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 66.66% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 0 33.33%/100% 1px no-repeat,linear-gradient(#fff6,#fff6) 0 66.66%/100% 1px no-repeat;opacity:0;transition:opacity .2s}
+#shPh.canadj.moving::after{opacity:1}
+.adj{display:grid;gap:8px}.adj[hidden]{display:none}
+.adjhint{margin:0;font-size:13px;color:var(--mute);text-align:center}
+.slide{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:10px;font-size:14px;color:var(--ink)}
+.slide input{width:100%;height:32px;accent-color:#e5482f}
+.adj .row{display:flex;gap:10px}.adj .row button{flex:1;justify-content:center;min-height:44px}
 .pbody{display:grid;gap:12px;align-content:start}
 .pbody h2{margin:0;font-size:24px;letter-spacing:-.02em}
 .pbody label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .big{width:100%;justify-content:center;min-height:52px;font-size:16px}
 .pbody .row button{flex:1;justify-content:center}
-@media(max-width:640px){#sheet{place-items:end stretch;padding:0}.psheet{grid-template-columns:1fr;gap:14px;border-radius:20px 20px 0 0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}.psheet>.ph{aspect-ratio:16/10}}
+@media(max-width:640px){#sheet{place-items:end stretch;padding:0}.psheet{grid-template-columns:1fr;gap:14px;border-radius:20px 20px 0 0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}#shPh{width:min(100%,calc(40vh * var(--fa,1)))}}
 @media(max-width:600px){header.top .wrap{gap:10px}.brand{font-size:17px}.sync{font-size:12px}.picker{flex-wrap:nowrap!important;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.picker button{flex:none}.toast{bottom:auto;top:12px}.mgrid{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:110px minmax(0,1fr);align-items:center}.slot .ph{grid-row:span 2;aspect-ratio:1}.slot .row .btn,.slot .row button{min-height:44px}.activity li{font-size:14px}}
 /* layout picker */
 .picker{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
@@ -280,7 +290,15 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </div>
 <div class="modal" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="psheet">
-    <div class="ph" id="shPh"></div>
+    <div class="shleft">
+      <div class="ph" id="shPh"></div>
+      <div class="adj" id="shAdj" hidden>
+        <p class="adjhint">Drag to move · pinch with two fingers to zoom and turn</p>
+        <label class="slide"><span>Zoom</span><input type="range" id="adjZ" min="1" max="4" step="0.01" aria-label="Zoom"></label>
+        <label class="slide"><span>Turn</span><input type="range" id="adjR" min="-180" max="180" step="1" aria-label="Turn"></label>
+        <div class="row"><button class="ghost" id="adjTurn" type="button">↻ Turn 90°</button><button class="ghost" id="adjReset" type="button">Reset</button></div>
+      </div>
+    </div>
     <div class="pbody">
       <h2 id="shTitle">Photo</h2>
       <label>Name under the photo<input type="text" id="shName" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
@@ -318,7 +336,7 @@ const CORE=GROUPS.flatMap(g=>g.slots);
 const MORE={id:'more',name:'More group photos',slots:[['x1','Siblings'],['x2','Grandkids'],['x3','Everyone'],['x4','Cousins'],['x5','Holidays'],['x6','Beach day'],['x7','Birthdays'],['x8','Reunion']].map(([id,name])=>({id,name}))};
 MORE.slots.forEach(s=>{s.num=++n;s.tint=TINTS[(s.num*3)%TINTS.length]});
 const ALL=CORE.concat(MORE.slots);
-const blank=()=>({tpl:'B',title:'Our Family',sub:'Together, 2026',url:'',photos:{},names:{},gnames:{}});
+const blank=()=>({tpl:'B',title:'Our Family',sub:'Together, 2026',url:'',photos:{},names:{},gnames:{},adj:{}});
 let state=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)state=Object.assign(blank(),s)}catch(e){}
 // the layout and the names switch are each person's own view, kept in their browser
@@ -379,7 +397,26 @@ function phURL(s){if(PHC[s.id])return PHC[s.id];
   return PHC[s.id]='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">${o}</svg>`)}
 // placeholders are free Pixabay stock photos shipped with the page (ph/<slot>.jpg); the drawings are the fallback
 const stockOf=s=>'ph/'+s.id+'.jpg';
-const ph=s=>state.photos[s.id]?`<img src="${state.photos[s.id]}" alt="${esc(nameOf(s))}">`:`<div class="ph-empty"><img src="${stockOf(s)}" alt="" data-fb="${s.id}"><b>Photo ${s.num}</b></div>`;
+// where a photo sits in its frame: x,y = the point of the photo shown at the frame's centre (0..1),
+// z = zoom (1 = just fills the frame), r = turn in degrees. Never leaves an empty corner.
+const ADJ0={x:.5,y:.5,z:1,r:0};
+const adjOf=id=>(state.adj&&state.adj[id])||ADJ0;
+function fitPlace(W,H,fw,fh,a){const t=(a.r||0)*Math.PI/180,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t));
+  const bw=fw*c+fh*s,bh=fw*s+fh*c,k=Math.max(bw/W,bh/H)*(a.z||1),ex=bw/2/k,ey=bh/2/k;
+  const cl=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,v));
+  return {t,k,cx:cl(a.x*W,ex,W-ex),cy:cl(a.y*H,ey,H-ey)}}
+const FA={};// each photo's frame shape in the printed picture, noted while drawing it
+function drawCover(x,im,px,py,iw,ih,s,yb){
+  if(state.photos[s.id]){FA[s.id]=iw/ih;const q=fitPlace(im.width,im.height,iw,ih,adjOf(s.id));
+    x.save();x.translate(px+iw/2,py+ih/2);x.rotate(q.t);x.scale(q.k,q.k);x.drawImage(im,-q.cx,-q.cy);x.restore();return}
+  const k=Math.max(iw/im.width,ih/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,px+(iw-dw)/2,py+(ih-dh)*(yb??.5),dw,dh)}
+function fitImg(img){const p=img.parentElement,W=img.naturalWidth,H=img.naturalHeight;if(!p||!W)return;
+  const fw=p.clientWidth,fh=p.clientHeight;if(!fw||!fh)return;if(getComputedStyle(p).position==='static')p.style.position='relative';p.style.overflow='hidden';const q=fitPlace(W,H,fw,fh,adjOf(img.dataset.adj));
+  img.style.cssText=`position:absolute;left:50%;top:50%;width:${W}px;height:${H}px;max-width:none;max-height:none;object-fit:fill;transform-origin:0 0;transform:rotate(${q.t}rad) scale(${q.k}) translate(${-q.cx}px,${-q.cy}px)`}
+const fitRO=new ResizeObserver(es=>es.forEach(e=>e.target.querySelectorAll(':scope>img[data-adj]').forEach(fitImg)));
+function fitAll(){document.querySelectorAll('img[data-adj]').forEach(i=>{if(i.complete)fitImg(i);else i.addEventListener('load',()=>fitImg(i),{once:true});if(i.parentElement&&!i.parentElement._ro){i.parentElement._ro=1;fitRO.observe(i.parentElement)}})}
+let fitQ=0;new MutationObserver(()=>{if(!fitQ)fitQ=setTimeout(()=>{fitQ=0;fitAll()},0)}).observe(document.body,{childList:true,subtree:true});
+const ph=s=>state.photos[s.id]?`<img src="${state.photos[s.id]}" alt="${esc(nameOf(s))}" data-adj="${s.id}" draggable="false">`:`<div class="ph-empty"><img src="${stockOf(s)}" alt="" data-fb="${s.id}"><b>Photo ${s.num}</b></div>`;
 document.addEventListener('error',e=>{const t=e.target;if(t.dataset&&t.dataset.fb){const s=ALL.find(q=>q.id===t.dataset.fb);delete t.dataset.fb;if(s)t.src=phURL(s)}},true);
 const phImg=async s=>state.photos[s.id]?imgOf(state.photos[s.id]):(await imgOf(stockOf(s)))||imgOf(phURL(s));
 const ED='contenteditable="plaintext-only" spellcheck="false"';
@@ -534,7 +571,7 @@ function loadFile(file,id){
   if(file.type&&!file.type.startsWith('image/'))return toast('That file is not a photo.');
   if(!canWrite)return toast('You can look at this collage, but only people the owner invites as editors can change it.');
   const url=URL.createObjectURL(file);const im=new Image();
-  im.onload=()=>{if(DB){URL.revokeObjectURL(url);return sharedPhoto(id,im)}const max=900,k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);state.photos[id]=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);save();renderAll();toast(`Photo ${ALL.find(s=>s.id===id).num} updated`)};
+  im.onload=()=>{if(DB){URL.revokeObjectURL(url);return sharedPhoto(id,im)}const max=900,k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);state.photos[id]=c.toDataURL('image/jpeg',.82);delete state.adj[id];if(shId===id)shAdj0='null';URL.revokeObjectURL(url);save();renderAll();toast(`Photo ${ALL.find(s=>s.id===id).num} updated`)};
   im.onerror=()=>{URL.revokeObjectURL(url);toast("Couldn't open that photo. Try another one, or a screenshot of it.")};im.src=url;
 }
 function renderAll(){renderBoard();if(!$('viewManage').hidden)renderManage();refreshSheet();renderActivity()}
@@ -549,16 +586,48 @@ document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{state.tpl=b.da
 const isEd=t=>t.closest&&t.closest('[contenteditable]');
 const VIEWONLY='You can look at this collage, but only people the owner invites as editors can change it.';
 function openSheet(id){if(!canWrite)return toast(VIEWONLY);if(!ready)return toast('Still loading the shared collage…');
-  shId=id;refreshSheet(true);$('sheet').classList.add('open');}
-function refreshSheet(first){if(!shId)return;const s=ALL.find(q=>q.id===shId);
-  $('shTitle').textContent='Photo '+s.num;$('shPh').innerHTML=ph(s);$('shRemove').hidden=!state.photos[s.id];
-  $('shGalT').textContent=state.photos[s.id]?'Choose a different photo':'Choose from gallery';
+  shId=id;shAdj0=JSON.stringify(state.adj[id]||null);refreshSheet(true);$('sheet').classList.add('open');}
+// the frame shape this photo has in the printed picture (falls back to its shape on screen)
+function frameShape(id){let a=FA[id];if(!a){const p=document.querySelector(`#board [data-slot="${id}"] img[data-adj]`);const e=p&&p.parentElement;if(e&&e.clientHeight)a=e.clientWidth/e.clientHeight}
+  return Math.min(2.2,Math.max(.45,a||1))}
+function refreshSheet(first){if(!shId)return;const s=ALL.find(q=>q.id===shId),has=!!state.photos[s.id];
+  $('shTitle').textContent='Photo '+s.num;$('shPh').style.setProperty('--fa',frameShape(s.id));
+  const cur=$('shPh').querySelector('img');if(!(cur&&has&&cur.getAttribute('src')===state.photos[s.id]))$('shPh').innerHTML=ph(s);
+  $('shPh').classList.toggle('canadj',has);$('shAdj').hidden=!has;syncAdj();$('shRemove').hidden=!has;
+  $('shGalT').textContent=has?'Choose a different photo':'Choose from gallery';
   if(first||document.activeElement!==$('shName'))$('shName').value=nameOf(s)}
 function closeSheet(){if(!shId)return;const id=shId,v=$('shName').value.replace(/\s+/g,' ').trim(),s=ALL.find(q=>q.id===id);
-  shId=null;$('sheet').classList.remove('open');
+  shId=null;$('sheet').classList.remove('open');pts.clear();
+  const a=state.adj[id]||null;
+  if(JSON.stringify(a)!==shAdj0&&state.photos[id]){save();if(DB)putSlot(id,{adj:a});renderAll();toast('Photo '+s.num+' position saved')}
   if(v&&v!==nameOf(s)){state.names[id]=v;save();if(DB)putSlot(id,{name:v});renderAll();toast('Saved "'+v+'"')}}
+// ---- move / zoom / turn the photo inside its frame ----
+let shAdj0='null';const pts=new Map();let g0=null;
+const r3=v=>Math.round(v*1000)/1000,wrapDeg=r=>{r=((r+180)%360+360)%360-180;return r===-180?180:r};
+function syncAdj(){const a=adjOf(shId);$('adjZ').value=a.z;$('adjR').value=a.r}
+function setAdj(a){if(!shId)return;a={x:r3(Math.min(1,Math.max(0,a.x))),y:r3(Math.min(1,Math.max(0,a.y))),z:r3(Math.min(4,Math.max(1,a.z))),r:Math.round(wrapDeg(a.r)*10)/10};
+  if(Math.abs(a.x-.5)<.002&&Math.abs(a.y-.5)<.002&&a.z===1&&a.r===0)delete state.adj[shId];else state.adj[shId]=a;
+  fitAll();syncAdj();schedulePreview()}
+const shImg=()=>$('shPh').querySelector('img[data-adj]');
+function snapG(){g0={a:{...adjOf(shId)},p:[...pts.values()].map(o=>({...o}))}}
+$('shPh').addEventListener('pointerdown',e=>{if(!$('shPh').classList.contains('canadj')||!shImg())return;e.preventDefault();
+  try{$('shPh').setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});snapG();$('shPh').classList.add('moving')});
+$('shPh').addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const P=[...pts.values()],im=shImg(),f=$('shPh');if(!im||!g0)return;const W=im.naturalWidth,H=im.naturalHeight,fw=f.clientWidth,fh=f.clientHeight;if(!W||!fw)return;
+  if(P.length===1&&g0.p.length===1){const dx=P[0].x-g0.p[0].x,dy=P[0].y-g0.p[0].y,q=fitPlace(W,H,fw,fh,g0.a),c=Math.cos(q.t),s=Math.sin(q.t);
+    setAdj({...g0.a,x:(q.cx-(dx*c+dy*s)/q.k)/W,y:(q.cy-(-dx*s+dy*c)/q.k)/H})}
+  else if(P.length>=2&&g0.p.length>=2){const d=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y),an=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+    let r=g0.a.r+(an(P[0],P[1])-an(g0.p[0],g0.p[1]))*180/Math.PI;const n=Math.round(r/90)*90;if(Math.abs(r-n)<4)r=n;
+    setAdj({...g0.a,z:g0.a.z*d(P[0],P[1])/Math.max(1,d(g0.p[0],g0.p[1])),r})}});
+const endPt=e=>{pts.delete(e.pointerId);if(pts.size)snapG();else $('shPh').classList.remove('moving')};
+$('shPh').addEventListener('pointerup',endPt);$('shPh').addEventListener('pointercancel',endPt);
+$('shPh').addEventListener('wheel',e=>{if(!$('shPh').classList.contains('canadj'))return;e.preventDefault();const a=adjOf(shId);setAdj({...a,z:a.z*Math.exp(-e.deltaY/400)})},{passive:false});
+$('adjZ').oninput=e=>setAdj({...adjOf(shId),z:+e.target.value});
+$('adjR').oninput=e=>{let r=+e.target.value;const n=Math.round(r/90)*90;if(Math.abs(r-n)<3)r=n;setAdj({...adjOf(shId),r})};
+$('adjTurn').onclick=()=>{const a=adjOf(shId);setAdj({...a,r:Math.round((a.r+90)/90)*90})};
+$('adjReset').onclick=()=>setAdj(ADJ0);
 $('shGal').onchange=$('shCam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(shId)loadFile(f,shId)};
-$('shRemove').onclick=()=>{const id=shId;if(!id)return;delete state.photos[id];save();if(DB)putSlot(id,{photo:null,photoData:null});renderAll();toast('Photo removed')};
+$('shRemove').onclick=()=>{const id=shId;if(!id)return;delete state.photos[id];delete state.adj[id];shAdj0='null';save();if(DB)putSlot(id,{photo:null,photoData:null});renderAll();toast('Photo removed')};
 $('shDone').onclick=closeSheet;
 $('shName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeSheet()}});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
@@ -612,7 +681,7 @@ async function drawPhoto(x,s,X,Y,w,h,ang,capSize){
   const iw=w-pad*2,ih=h-pad*2;
   const im=await phImg(s);
   x.save();x.beginPath();x.rect(pad,pad,iw,ih);x.clip();
-  if(im){const k=Math.max(iw/im.width,ih/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,pad+(iw-dw)/2,pad+(ih-dh)/2,dw,dh)}
+  if(im)drawCover(x,im,pad,pad,iw,ih,s)
   else{x.fillStyle=s.tint;x.fillRect(pad,pad,iw,ih);x.fillStyle='rgba(255,255,255,.35)';const cx=pad+iw/2,u=Math.min(iw,ih);x.beginPath();x.arc(cx,pad+ih-u*.62,u*.17,0,7);x.fill();x.beginPath();x.ellipse(cx,pad+ih,u*.34,u*.33,0,Math.PI,0);x.fill();
     x.fillStyle='#fff';x.font=`800 ${Math.round(u*.11)}px Sora`;x.textAlign='center';x.fillText('Photo '+s.num,cx,pad+ih/2+u*.04)}
   x.restore();
@@ -629,7 +698,7 @@ const compose=async()=>{await Promise.all(['800 40px Sora','600 40px Sora','300 
 async function paint(x,s,px,py,iw,ih){
   const im=await phImg(s);
   x.save();x.beginPath();x.rect(px,py,iw,ih);x.clip();
-  if(im){const k=Math.max(iw/im.width,ih/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,px+(iw-dw)/2,py+(ih-dh)*(state.photos[s.id]?.5:.35),dw,dh)}
+  if(im)drawCover(x,im,px,py,iw,ih,s,.35)
   else{x.fillStyle=s.tint;x.fillRect(px,py,iw,ih);x.fillStyle='rgba(255,255,255,.35)';const cx=px+iw/2,u=Math.min(iw,ih);x.beginPath();x.arc(cx,py+ih-u*.62,u*.17,0,7);x.fill();x.beginPath();x.ellipse(cx,py+ih,u*.34,u*.33,0,Math.PI,0);x.fill();
     x.fillStyle='#fff';x.font=`800 ${Math.max(10,Math.min(16,u*.12))}px Sora`;x.textAlign='center';x.textBaseline='middle';x.fillText('Photo '+s.num,cx,py+ih/2)}
   x.restore();
@@ -681,7 +750,7 @@ async function frameB(x,s,X,Y,w,h,b,m){
   const px=X+b+m,py=Y+b+m,iw=w-2*(b+m),ih=h-2*(b+m);
   const im=await phImg(s);
   x.save();x.beginPath();x.rect(px,py,iw,ih);x.clip();
-  if(im){const k=Math.max(iw/im.width,ih/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,px+(iw-dw)/2,py+(ih-dh)/2,dw,dh)}
+  if(im)drawCover(x,im,px,py,iw,ih,s)
   else{x.fillStyle=s.tint;x.fillRect(px,py,iw,ih);x.fillStyle='rgba(255,255,255,.35)';const cx=px+iw/2,u=Math.min(iw,ih);x.beginPath();x.arc(cx,py+ih-u*.62,u*.17,0,7);x.fill();x.beginPath();x.ellipse(cx,py+ih,u*.34,u*.33,0,Math.PI,0);x.fill();
     x.fillStyle='#fff';x.font=`800 ${Math.max(9,u*.14)}px Sora`;x.textAlign='center';x.textBaseline='middle';x.fillText('Photo '+s.num,cx,py+ih/2);x.textBaseline='alphabetic'}
   x.restore();
@@ -748,7 +817,7 @@ $('nativeShare').onclick=async()=>{try{await navigator.share({files:[new File([b
 let pvSig='',pvTimer=0,pvRun=0;const PV_KEY='familyCollage.preview';
 const pvOn=()=>{try{return localStorage.getItem(PV_KEY)!=='off'}catch(e){return true}};
 function setPv(on){$('pv').classList.toggle('closed',!on);$('pvToggle').textContent=on?'Hide preview':'Show preview';$('pvToggle').setAttribute('aria-expanded',on);try{localStorage.setItem(PV_KEY,on?'on':'off')}catch(e){}if(on){pvSig='';schedulePreview()}}
-function schedulePreview(){if(!pvOn())return;const sig=JSON.stringify([state.tpl,state.labels,state.title,state.sub,state.photos,state.names,state.gnames]);
+function schedulePreview(){if(!pvOn())return;const sig=JSON.stringify([state.tpl,state.labels,state.title,state.sub,state.photos,state.names,state.gnames,state.adj]);
   if(sig===pvSig)return;pvSig=sig;clearTimeout(pvTimer);$('pvBusy').hidden=false;
   pvTimer=setTimeout(async()=>{const run=++pvRun;try{const c=await compose();if(run!==pvRun)return;
     const s=document.createElement('canvas');s.width=720;s.height=900;s.getContext('2d').drawImage(c,0,0,720,900);
@@ -766,8 +835,10 @@ function setSync(k){const m={local:['Saved in this browser only','#9a8f80'],load
   $('sync').hidden=false;$('syncT').textContent=m[0];$('sync').style.setProperty('--dot',m[1])}
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):null;
 const okPhoto=v=>typeof v==='string'&&v.startsWith(PHOTO_BASE)&&/^[A-Za-z0-9_.-]+\.jpg$/.test(v.slice(PHOTO_BASE.length));
-function applyShared(){state.photos={};state.names={};state.gnames={};
-  for(const s of ALL){const d=shared.slots[s.id];if(!d)continue;if(okPhoto(d.photo))state.photos[s.id]=d.photo;const nm=str(d.name,60);if(nm)state.names[s.id]=nm}
+const okAdj=a=>a&&typeof a==='object'&&['x','y','z','r'].every(k=>Number.isFinite(a[k]))?{x:Math.min(1,Math.max(0,a.x)),y:Math.min(1,Math.max(0,a.y)),z:Math.min(4,Math.max(1,a.z)),r:Math.min(180,Math.max(-180,a.r))}:null;
+function applyShared(){const editing=shId?state.adj[shId]:undefined;state.photos={};state.names={};state.gnames={};state.adj={};
+  for(const s of ALL){const d=shared.slots[s.id];if(!d)continue;if(okPhoto(d.photo))state.photos[s.id]=d.photo;const nm=str(d.name,60);if(nm)state.names[s.id]=nm;const a=okAdj(d.adj);if(a&&state.photos[s.id])state.adj[s.id]=a}
+  if(shId){if(editing)state.adj[shId]=editing;else delete state.adj[shId]}// keep what someone is adjusting right now
   for(const g of GROUPS){const d=shared.groups[g.id],nm=d&&str(d.name,60);if(nm)state.gnames[g.id]=nm}
   const st=shared.settings||{},b=blank();state.title=str(st.title,60)||b.title;state.sub=str(st.sub,80)||b.sub;
   const u=str(st.url,300);state.url=u&&/^https:\/\//.test(u)?u:b.url;$('brandName').textContent=state.title}
@@ -798,6 +869,7 @@ function call(body){const run=async()=>{let pass=await getPass();
   const p=chain.then(run,run);chain=p.catch(()=>{});return p}
 const now=()=>Date.now();
 async function putSlot(id,patch){const c=shared.slots[id]||{};
+  if('adj' in patch){shared.slots[id]={...c,adj:patch.adj,at:now()};const r=await call({op:'adjust',id,adj:patch.adj});if(r)load();return r}
   if('photo' in patch&&!patch.photo){shared.slots[id]={...c,photo:null,at:now()};const r=await call({op:'remove',id});if(r)load();return r}
   if(patch.name){shared.slots[id]={...c,name:patch.name,at:now()};const r=await call({op:'name',id,name:patch.name});if(r)load();return r}}
 async function putGroup(gid,name){shared.groups[gid]={name,at:now()};const r=await call({op:'group',id:gid,name});if(r)load();return r}
@@ -805,10 +877,10 @@ async function putSettings(patch){shared.settings={...shared.settings,...patch,a
 function resetShared(){toast('Reset is turned off on the family site. Remove photos one at a time instead.')}
 async function sharedPhoto(id,im){const s=ALL.find(q=>q.id===id);
   const k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const prev=state.photos[id];state.photos[id]=c.toDataURL('image/jpeg',.88);renderAll();toast('Uploading photo '+s.num+'…');
+  const prev=state.photos[id],prevA=state.adj[id];state.photos[id]=c.toDataURL('image/jpeg',.88);delete state.adj[id];if(shId===id)shAdj0='null';renderAll();toast('Uploading photo '+s.num+'…');
   const r=await call({op:'photo',id,jpeg:state.photos[id].split(',')[1]});
-  if(r&&okPhoto(r.url)){shared.slots[id]={...(shared.slots[id]||{}),photo:r.url,at:now()};toast('Photo '+s.num+' saved for everyone')}
-  else{if(prev)state.photos[id]=prev;else delete state.photos[id]}
+  if(r&&okPhoto(r.url)){shared.slots[id]={...(shared.slots[id]||{}),photo:r.url,adj:null,at:now()};toast('Photo '+s.num+' saved. Drag it to fit the frame.')}
+  else{if(prev)state.photos[id]=prev;else delete state.photos[id];if(prevA)state.adj[id]=prevA}
   load()}
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString()};
 function renderActivity(){const box=$('activity');if(!DB){box.hidden=true;return}
@@ -833,7 +905,7 @@ let loading=null;
 function load(){if(loading)return loading;
   loading=Promise.all([rest('slots'),rest('groups'),rest('settings')]).then(([sl,gr,se])=>{
     const at=r=>Date.parse(r.updated_at)||0;
-    shared.slots={};for(const r of sl)shared.slots[r.id]={name:r.name,photo:r.photo,at:at(r)};
+    shared.slots={};for(const r of sl)shared.slots[r.id]={name:r.name,photo:r.photo,adj:r.adj,at:at(r)};
     shared.groups={};for(const r of gr)shared.groups[r.id]={name:r.name,at:at(r)};
     const s=se[0];shared.settings=s?{title:s.title,sub:s.sub,url:s.url,at:at(s)}:{};
     applyShared();refresh();return true}).finally(()=>{loading=null});
