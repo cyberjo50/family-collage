@@ -79,6 +79,11 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:
 .swatches [aria-checked=true]{outline:3px solid #e5482f;outline-offset:2px}
 .swatches label{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);color:#fff;font:800 20px/1 Sora,sans-serif;text-shadow:0 1px 3px #000}
 .swatches label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.presets button{aspect-ratio:1;border-radius:10px;border:2px solid var(--line);padding:0;cursor:pointer;background:#ddd center/cover no-repeat;position:relative;overflow:hidden}
+.presets button span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font:600 11px/1.3 Sora,sans-serif;padding:3px 2px;text-align:center}
+.presets [aria-checked=true]{outline:3px solid #e5482f;outline-offset:2px}
+.bgcredit{margin:6px 0 0;font-size:12px;color:var(--mute)}
 .bgimgrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bgimgrow .big{min-height:48px;font-size:15px}
 .bgsheet .row{display:flex;gap:10px}.bgsheet .row button{flex:1;justify-content:center;min-height:48px}
 @media(max-width:640px){.bgimgrow{grid-template-columns:1fr}.bgprev{height:80px}#bgDlg{place-items:end stretch;padding:0}.bgsheet{border-radius:20px 20px 0 0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}}
@@ -308,7 +313,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <div><h3 class="bgh">Color</h3>
       <div class="swatches" id="bgSw" role="radiogroup" aria-label="Background color"></div>
     </div>
-    <div><h3 class="bgh">Image</h3>
+    <div><h3 class="bgh">Ready-made backgrounds</h3>
+      <div class="presets" id="bgPre" role="radiogroup" aria-label="Ready-made backgrounds"></div>
+      <p class="bgcredit">Free photos from Pixabay</p>
+    </div>
+    <div><h3 class="bgh">Your own image</h3>
       <div class="bgimgrow">
         <span class="btn secondary file big"><span id="bgImgT">Choose background image</span><input type="file" accept="image/*" id="bgFile" aria-label="Choose a background image"></span>
         <button class="ghost big" id="bgNoImg" type="button">Remove image</button>
@@ -437,6 +446,7 @@ function fitPlace(W,H,fw,fh,a){const t=(a.r||0)*Math.PI/180,c=Math.abs(Math.cos(
   const bw=fw*c+fh*s,bh=fw*s+fh*c,k=Math.max(bw/W,bh/H)*(a.z||1),ex=bw/2/k,ey=bh/2/k;
   const cl=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,v));
   return {t,k,cx:cl(a.x*W,ex,W-ex),cy:cl(a.y*H,ey,H-ey)}}
+const isPreset=v=>typeof v==='string'&&/^bg\/[a-z-]{2,30}\.jpg$/.test(v);
 const bgCur=()=>(state.bg||{})[state.tpl]||null;
 // paints the chosen background (if any) on the printable image; false = use the layout's own
 async function paintBg(x,w,h,def){const b=bgCur();if(!b)return false;x.fillStyle=b.color||def||'#ffffff';x.fillRect(0,0,w,h);
@@ -862,6 +872,7 @@ function schedulePreview(){if(!pvOn())return;const sig=JSON.stringify([state.tpl
 $('pvToggle').onclick=()=>setPv($('pv').classList.contains('closed'));
 $('pvOpen').onclick=()=>$('genBtn').click();
 // ---- background of the current layout: a color and/or an image, kept per layout, shared ----
+const BG_PRESETS=[['light-wood','Light wood'],['rustic-wood','Rustic wood'],['linen','Linen'],['parchment','Parchment'],['marble','Marble'],['mint','Mint'],['sand','Sand'],['flowers','Flowers'],['leaves','Leaves'],['golden-lights','Lights'],['heart-sky','Heart sky']];
 const BG_COLORS=['#ffffff','#f6f1e7','#f3e3d3','#eedcd2','#fde2e4','#ffcf3f','#d8ecd9','#dcebf7','#e6e0f3','#2f2a36','#1f3b2d','#14213d','#6e4224','#000000'];
 function applyBg(){const b=bgCur();const el=LAYS[state.tpl]?$('board').querySelector('.lay'):state.tpl==='B'?$('board').querySelector('.tree'):$('board');
   if(!el)return;$('board').style.background='';el.style.background=b?(b.img?`url("${b.img}") center/cover no-repeat ${b.color||'#ffffff'}`:b.color):''}
@@ -871,9 +882,12 @@ function bgLive(){if(!bgEdit)return;state.bg=state.bg||{};if(bgEdit.color||bgEdi
   const b=bgCur();$('bgPrev').style.background=b?(b.img?`url("${b.img}") center/cover no-repeat ${b.color||'#fff'}`:b.color):'repeating-linear-gradient(45deg,#ddd 0 10px,#eee 10px 20px)';
   $('bgPrev').textContent='';if(!b){const s=document.createElement('span');s.textContent="The layout's own background";s.style.cssText='display:grid;place-items:center;height:100%;font-size:13px;color:#555';$('bgPrev').append(s)}
   $('bgSw').querySelectorAll('[data-c]').forEach(e=>e.setAttribute('aria-checked',e.dataset.c===bgEdit.color));
-  $('bgNoImg').hidden=!bgEdit.img;$('bgImgT').textContent=bgEdit.img?'Choose a different image':'Choose background image';
+  $('bgPre').querySelectorAll('[data-p]').forEach(e=>e.setAttribute('aria-checked',e.dataset.p===bgEdit.img));
+  $('bgNoImg').hidden=!bgEdit.img;$('bgImgT').textContent=bgEdit.img&&!isPreset(bgEdit.img)?'Choose a different image':'Choose from gallery';
   applyBg();schedulePreview()}
 $('bgSw').innerHTML=BG_COLORS.map(c=>`<button type="button" role="radio" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')+`<label title="Pick any color" aria-label="Pick any color">+<input type="color" id="bgPick" value="#88aacc"></label>`;
+$('bgPre').innerHTML=BG_PRESETS.map(([f,n])=>`<button type="button" role="radio" data-p="bg/${f}.jpg" style="background-image:url(bg/thumb/${f}.jpg)" aria-label="${n}"><span>${n}</span></button>`).join('');
+$('bgPre').addEventListener('click',e=>{const t=e.target.closest('[data-p]');if(t&&bgEdit){bgEdit.img=t.dataset.p;bgEdit.jpeg=null;bgLive()}});
 $('bgSw').addEventListener('click',e=>{const t=e.target.closest('[data-c]');if(t&&bgEdit){bgEdit.color=t.dataset.c;bgLive()}});
 $('bgPick').addEventListener('input',e=>{if(bgEdit){bgEdit.color=e.target.value.toLowerCase();bgLive()}});
 $('bgBtn').onclick=()=>{if(!canWrite)return toast(VIEWONLY);if(!ready)return toast('Still loading the shared collage…');const b=bgCur();
@@ -889,7 +903,7 @@ async function closeBg(){if(!bgEdit)return;const e=bgEdit;bgEdit=null;$('bgDlg')
   const now_=bgCur();if(JSON.stringify(now_||null)===e.was&&!e.jpeg)return;save();
   if(!DB)return toast('Background saved');
   toast(e.jpeg?'Uploading background…':'Saving background…');
-  const r=await call({op:'bg',tpl:e.tpl,color:e.color,image:e.jpeg?undefined:e.img?'keep':null,jpeg:e.jpeg||undefined});
+  const r=await call({op:'bg',tpl:e.tpl,color:e.color,image:e.jpeg?undefined:isPreset(e.img)?e.img:e.img?'keep':null,jpeg:e.jpeg||undefined});
   if(r){toast('Background saved for '+('Layout '+e.tpl));shared.settings={...shared.settings,at:Date.now()}}
   load()}
 $('bgDone').onclick=closeBg;$('bgDlg').addEventListener('click',e=>{if(e.target.id==='bgDlg')closeBg()});
@@ -910,7 +924,7 @@ function applyShared(){const editing=shId?state.adj[shId]:undefined;state.photos
   for(const s of ALL){const d=shared.slots[s.id];if(!d)continue;if(okPhoto(d.photo))state.photos[s.id]=d.photo;const nm=str(d.name,60);if(nm)state.names[s.id]=nm;if(state.photos[s.id]&&d.adj&&typeof d.adj==='object'){const m={};for(const [k,v] of Object.entries(d.adj)){const a=(/^[A-J]$/.test(k)||k==='old')&&okAdj(v);if(a)m[k]=a}if(Object.keys(m).length)state.adj[s.id]=m}}
   if(shId){if(editing)state.adj[shId]=editing;else delete state.adj[shId]}// keep what someone is adjusting right now
   for(const g of GROUPS){const d=shared.groups[g.id],nm=d&&str(d.name,60);if(nm)state.gnames[g.id]=nm}
-  const st=shared.settings||{},b=blank();state.bg={};if(st.bg&&typeof st.bg==='object')for(const [k,v] of Object.entries(st.bg)){if(!/^[A-J]$/.test(k)||!v||typeof v!=='object')continue;const c=typeof v.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(v.color)?v.color:null,i=okPhoto(v.img)?v.img:null;if(c||i)state.bg[k]={color:c,img:i}}
+  const st=shared.settings||{},b=blank();state.bg={};if(st.bg&&typeof st.bg==='object')for(const [k,v] of Object.entries(st.bg)){if(!/^[A-J]$/.test(k)||!v||typeof v!=='object')continue;const c=typeof v.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(v.color)?v.color:null,i=okPhoto(v.img)||isPreset(v.img)?v.img:null;if(c||i)state.bg[k]={color:c,img:i}}
   if(bgEdit){if(bgEdit.color||bgEdit.img)state.bg[bgEdit.tpl]={color:bgEdit.color,img:bgEdit.img};else delete state.bg[bgEdit.tpl]}// keep what someone is choosing right now
   state.title=str(st.title,60)||b.title;state.sub=str(st.sub,80)||b.sub;
   const u=str(st.url,300);state.url=u&&/^https:\/\//.test(u)?u:b.url;$('brandName').textContent=state.title}

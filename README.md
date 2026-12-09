@@ -11,3 +11,7 @@ anyone with the family passcode can swap photos and names from their phone.
 To change the passcode, run this in the Supabase SQL editor:
 
     select public.set_family_passcode('new passcode here');
+
+## Photo credits
+
+Placeholder photos (`ph/`) and ready-made backgrounds (`bg/`) are free images from Pixabay (pixabay.com), used under the Pixabay Content License.
