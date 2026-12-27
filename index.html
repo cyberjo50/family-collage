@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Photo Collage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Dancing+Script:wght@700&family=Playfair+Display:wght@700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Caveat:wght@600&family=Dancing+Script:wght@700&family=Playfair+Display:wght@700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion, warm and homely, a family wall at grandma's house
    IDEA a corkboard of pinned instant prints, one cluster per household
@@ -223,6 +223,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea img{width:100%}}
 </style>
+<link rel="stylesheet" href="hawaii.css">
 </head>
 <body>
 <header class="top band" style="padding-block:14px">
@@ -231,6 +232,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <nav role="tablist">
       <button role="tab" id="tabCollage" aria-selected="true">Collage</button>
       <button role="tab" id="tabManage" aria-selected="false">Manage photos</button>
+      <button role="tab" id="tabHawaii" aria-selected="false">Hawaii Trip</button>
     </nav>
   </div>
 </header>
@@ -285,6 +287,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
       <p class="note" id="mNote">Connecting to the family collage…</p>
     </div>
   </section>
+
+  <section id="viewHawaii" class="band" hidden></section>
 </main>
 
 <footer class="band" style="padding-block:20px"><div class="wrap">Our family collage. Tap any photo to add your own; you’ll need the family passcode.</div></footer>
@@ -628,8 +632,10 @@ function loadFile(file,id){
 function renderAll(){renderBoard();if(!$('viewManage').hidden)renderManage();refreshSheet();renderActivity()}
 
 // tabs
-function show(v){const m=v==='manage';$('viewManage').hidden=!m;$('viewCollage').hidden=m;$('tabManage').setAttribute('aria-selected',m);$('tabCollage').setAttribute('aria-selected',!m);if(m)renderManage();scrollTo(0,0)}
-$('tabCollage').onclick=()=>show('collage');$('tabManage').onclick=$('editBtn').onclick=()=>show('manage');$('doneBtn').onclick=()=>{renderBoard();show('collage')};
+function show(v){const m=v==='manage',h=v==='hawaii';$('viewManage').hidden=!m;$('viewHawaii').hidden=!h;$('viewCollage').hidden=m||h;
+  $('tabManage').setAttribute('aria-selected',m);$('tabHawaii').setAttribute('aria-selected',h);$('tabCollage').setAttribute('aria-selected',!m&&!h);
+  if(m)renderManage();history.replaceState(null,'',h?'#hawaii':location.pathname+location.search);dispatchEvent(new CustomEvent('hawaii',{detail:h}));scrollTo(0,0)}
+$('tabCollage').onclick=()=>show('collage');$('tabHawaii').onclick=()=>show('hawaii');$('tabManage').onclick=$('editBtn').onclick=()=>show('manage');$('doneBtn').onclick=()=>{renderBoard();show('collage')};
 $('resetBtn').onclick=()=>{if(DB)return resetShared();if($('resetBtn').dataset.sure){state=Object.assign(blank(),{tpl:state.tpl,labels:state.labels});if(DB)resetShared();save();renderAll();delete $('resetBtn').dataset.sure;$('resetBtn').textContent='Reset to placeholders';toast('Back to placeholders')}else{$('resetBtn').dataset.sure=1;$('resetBtn').textContent='Click again to confirm'}};
 
 document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{state.tpl=b.dataset.tpl;save();saveView();renderBoard()});
@@ -949,9 +955,9 @@ async function getPass(){let p=null;try{p=localStorage.getItem(PASS_KEY)}catch(e
 
 // every change goes through the passcode-checked save function; one at a time, in order
 let chain=Promise.resolve();
-function call(body){const run=async()=>{let pass=await getPass();
+function call(body,fn='save'){const run=async()=>{let pass=await getPass();
   for(let tries=0;pass&&tries<4;tries++){setSync('saving');let res,out={};
-    try{res=await fetch(SUPA+'/functions/v1/save',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({...body,pass})});out=await res.json().catch(()=>({}))}
+    try{res=await fetch(SUPA+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({...body,pass})});out=await res.json().catch(()=>({}))}
     catch(e){setSync('shared');toast("Couldn't save. Check your connection and try again.");return null}
     if(res.ok){try{localStorage.setItem(PASS_KEY,pass)}catch(e){}setSync('shared');return out}
     if(out.error==='wrong_passcode'){try{localStorage.removeItem(PASS_KEY)}catch(e){}pass=await askPass(true);continue}
@@ -1010,7 +1016,10 @@ async function connect(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load().catch(()=>{})});
 }
 connect();
+// what the Hawaii Trip tab (hawaii.js) shares with this page
+window.FAMILY={$,esc,toast,call,imgOf,fitPlace,SUPA,SUPA_KEY,show};
 }
 </script>
+<script src="hawaii.js"></script>
 </body>
 </html>
