@@ -22,3 +22,9 @@ Placeholder photos (`ph/`) and ready-made backgrounds (`bg/`) are free images fr
 passcode; the browser then makes the slideshow video, the story video and the 8.5 x 11 collage. The trip dates are at
 the top of `hawaii.js`. Photos go in the `photos` storage bucket under `trip/`; the tables are in `supabase/trip.sql`
 and the passcode-checked `trip` edge function is in `supabase/functions/trip/`.
+
+The Scrapbook page shows every photo by day and time. Its titles, stories and photo captions are drafted by Claude in a
+chat session, not by the site, and written straight to the database: `trip_photos.caption` (120 letters, with
+`caption_auto = true`) and `trip_story` (`key` is `intro` or a date like `2027-01-07`; `title_auto`/`body_auto = true`).
+When drafting again, only fill text that is null or still marked auto; anything else was written by the family.
+The table is in `supabase/trip-story.sql`.

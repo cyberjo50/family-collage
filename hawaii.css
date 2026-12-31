@@ -70,3 +70,48 @@
 @media(max-width:640px){#hfDlg{place-items:end stretch;padding:0}#hfDlg .psheet{grid-template-columns:minmax(0,1fr);width:100%}}
 /* on phones the message bubble sits at the top; without this it stretches down the whole screen (every tab) */
 @media(max-width:600px){.toast{bottom:auto}}
+/* the scrapbook: sunset banner, then one paper page per day */
+#hScrap{--paper:light-dark(#fff8ea,#1f1c26);--leaf:light-dark(#2f7d5a,#5fbf93)}
+#hScrap .sbhero{position:relative;overflow:hidden;border-radius:22px;min-height:clamp(260px,34vw,420px);display:grid;place-items:center;text-align:center;color:#fff}
+.sbsky{position:absolute;inset:0;width:100%;height:100%}
+.sbhi{position:relative;padding:20px 20px 90px;max-width:760px;text-shadow:0 2px 14px #1d1430cc}
+.sbhi p{margin:0;font:700 clamp(30px,4vw,46px)/1 "Dancing Script",cursive}
+.sbhi h2{margin:8px 0;font:400 clamp(34px,6vw,68px)/1.05 "Alfa Slab One",serif;text-wrap:balance}
+.sbhi span{font-weight:600}
+.sbintro{max-width:680px;margin:26px auto 0;text-align:center;display:grid;gap:14px;justify-items:center}
+.sbintro small{color:var(--mute);font-size:13px}
+#hScrap .sbtext{font-size:17px;line-height:1.7;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-width:min(100%,280px)}
+#hScrap [data-k]:empty::before{content:attr(data-hint);opacity:.62}
+.sbtoc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;background:none;padding:0;margin:22px 0 34px}
+.sbtoc button{background:var(--card);border:1px solid var(--line);font-size:14px;padding:8px 16px}
+.sbday{position:relative;background:var(--paper);border-radius:22px;padding:clamp(20px,4vw,48px);margin-bottom:28px;scroll-margin-top:16px;overflow:hidden;--tone:light-dark(#0b7285,#5cc8d8)}
+.sb1{--tone:light-dark(#c4383f,#ff9a86)}.sb2{--tone:light-dark(#2f7d5a,#6fd0a2)}
+.sbleaf{position:absolute;right:-26px;top:-26px;width:clamp(110px,17vw,200px);color:var(--leaf);opacity:.3;pointer-events:none}
+.sbday header{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding-right:90px}
+.sbnum{font:400 clamp(30px,4.4vw,46px)/1.1 "Alfa Slab One",serif;color:var(--tone)}
+.sbday header span{font-weight:600;color:var(--mute)}
+.sbday h3{margin:12px 0 6px;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-spacing:-.02em;max-width:26em}
+.sbday>.sbtext{max-width:42em}
+.sbday h4{display:flex;align-items:baseline;gap:10px;margin:34px 0 14px;font:700 clamp(28px,3.4vw,36px)/1 "Dancing Script",cursive;color:var(--tone)}
+.sbday h4 small{font:600 14px Sora,sans-serif;color:var(--mute)}
+.sbrow{display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,2vw,24px);margin:0 0 24px}
+.sbtext+.sbrow{margin-top:26px}
+.sbp{margin:0;flex:var(--r) 1 0;max-width:calc(var(--r)*480px);background:#fff;color:#2a2530;padding:10px 10px 12px;box-shadow:0 4px 16px #0003;transform:rotate(var(--t));border-radius:2px}
+.sbp:focus-within{transform:none}
+#hScrap .sbpic{position:relative;display:block;width:100%;aspect-ratio:var(--r);padding:0;border:0;border-radius:0;min-height:0;background:#ddd;overflow:hidden}
+.sbpic img{width:100%;height:100%;object-fit:cover;display:block}
+.sbpic i,.sbpic b{position:absolute;top:8px;right:8px;font-style:normal;line-height:1;background:#000a;border-radius:99px}
+.sbpic i{width:26px;height:26px;display:grid;place-items:center;color:#ffcf3f;font-size:15px}
+.sbpic b{color:#fff;font-size:12px;padding:5px 9px}
+.sbp figcaption{padding:10px 4px 0;display:grid;gap:2px}
+.sbcap{font:600 24px/1.1 Caveat,cursive;min-height:27px;overflow-wrap:anywhere}
+.sbp small{font-size:12px;color:#6a6472}
+.sbnote{margin:0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;font-size:14px;color:var(--mute)}
+.sbend{text-align:center;font:700 44px/1 "Dancing Script",cursive;margin:10px 0 20px}
+.sbend svg{display:block;width:150px;margin:0 auto 6px;overflow:visible}
+#sbSave{position:sticky;bottom:84px;z-index:8;width:max-content;max-width:100%;margin:0 auto;display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 6px 24px #0003}
+#sbSave[hidden]{display:none}
+@media(max-width:640px){#viewHawaii .seg [data-sub=scrapbook]{grid-column:1/-1}.sbrow:has(.sbsample){flex-direction:column;align-items:center}.sbrow .sbsample{flex:none;width:100%}.sbcap{font-size:22px}.sbp{padding:7px 7px 10px}}
+#hScrap .sbhi [data-k]:empty::before{opacity:1}
+.sbhi span{display:inline-block;background:#1d1430b3;padding:5px 14px;border-radius:99px;font-size:15px}
+@media(max-width:600px){#sbSave{bottom:12px}}

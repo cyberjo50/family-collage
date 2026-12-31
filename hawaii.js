@@ -4,7 +4,7 @@
 const {$, esc, toast, call, imgOf, fitPlace, SUPA, SUPA_KEY, show} = window.FAMILY;
 const BASE = SUPA + '/storage/v1/object/public/photos/trip/';
 const TITLE = 'Hawaii Trip', START = '2027-01-07', END = '2027-01-12'; // first and last day of the trip
-let photos = [], trip = {}, sub = 'photos', loaded = false, failed = false, sig = '';
+let photos = [], trip = {}, story = new Map(), sub = 'scrapbook', loaded = false, failed = false, sig = '';
 
 // ---------- small helpers ----------
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -42,11 +42,11 @@ async function rows(q) { const r = await fetch(SUPA + '/rest/v1/' + q, {headers:
 async function load() {
   try {
     const all = [];
-    for (let from = 0; ; from += 1000) { const part = await rows('trip_photos?select=id,url,thumb,w,h,taken,by_name,caption,fav&order=taken,id&limit=1000&offset=' + from); all.push(...part); if (part.length < 1000) break; }
-    const s = (await rows('trip_settings?select=title,sub'))[0] || {}, now = JSON.stringify([all, s]);
+    for (let from = 0; ; from += 1000) { const part = await rows('trip_photos?select=id,url,thumb,w,h,taken,by_name,caption,caption_auto,fav&order=taken,id&limit=1000&offset=' + from); all.push(...part); if (part.length < 1000) break; }
+    const s = (await rows('trip_settings?select=title,sub'))[0] || {}, st = await rows('trip_story?select=*&order=key'), now = JSON.stringify([all, s, st]);
     failed = false;
     if (now === sig && loaded) return;
-    sig = now; photos = all.filter(ok).sort(order); trip = s; loaded = true; refresh();
+    sig = now; photos = all.filter(ok).sort(order); trip = s; story = new Map(st.map(r => [r.key, r])); loaded = true; refresh();
   } catch (e) { if (!loaded) { failed = true; refresh(); } }
 }
 
@@ -56,8 +56,9 @@ $('viewHawaii').innerHTML = `<div class="wrap">
     <p class="sub" id="hSub" contenteditable="plaintext-only" spellcheck="false" aria-label="Line under the trip title"></p></div>
     <div class="actions"><button class="ghost" id="hLink">Copy link to this tab</button></div></div>
   <div class="seg" role="radiogroup" aria-label="Hawaii trip">
-    <button role="radio" data-sub="photos">Photos</button><button role="radio" data-sub="slideshow">Slideshow video</button>
+    <button role="radio" data-sub="scrapbook">Scrapbook</button><button role="radio" data-sub="photos">Photos</button><button role="radio" data-sub="slideshow">Slideshow video</button>
     <button role="radio" data-sub="story">Story video</button><button role="radio" data-sub="collage">Printable collage</button></div>
+  <div id="hScrap" hidden><div id="sbPage"></div><div id="sbSave" role="status" hidden><span id="sbSaveT"></span><button class="sea" id="sbRetry">Save now</button></div></div>
   <div id="hPhotos">
     <div class="hup" id="hUp"><label class="nm">Your name<input type="text" id="hBy" maxlength="40" autocomplete="given-name" placeholder="So we know who took it"></label>
       <span class="btn primary file">Add photos<input type="file" id="hFiles" accept="image/*" multiple aria-label="Add trip photos"></span>
@@ -68,7 +69,7 @@ $('viewHawaii').innerHTML = `<div class="wrap">
 document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="hvDlg" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="psheet">
   <div class="hvpic"><img id="hvImg" alt=""></div>
   <div class="pbody"><h2 id="hvT"></h2>
-    <label>Caption (shown in the videos)<input type="text" id="hvCap" maxlength="120" enterkeyhint="done"></label>
+    <label>Caption (shown in the scrapbook and videos)<input type="text" id="hvCap" maxlength="120" enterkeyhint="done"></label>
     <label>Trip day<select id="hvDay"></select></label>
     <label>When it was taken<input type="datetime-local" id="hvWhen"></label>
     <button class="ghost big" id="hvFav"></button>
@@ -82,8 +83,8 @@ function refresh() {
   if (act !== $('hTitle')) $('hTitle').textContent = title();
   if (act !== $('hSub')) $('hSub').textContent = subtitle();
   document.querySelectorAll('[data-sub]').forEach(b => b.setAttribute('aria-checked', b.dataset.sub === sub));
-  $('hPhotos').hidden = sub !== 'photos'; $('hVideo').hidden = sub !== 'slideshow' && sub !== 'story'; $('hCollage').hidden = sub !== 'collage';
-  if (sub === 'photos') renderPhotos(); else if (sub === 'collage') openCollage(); else openVideo();
+  $('hScrap').hidden = sub !== 'scrapbook'; $('hPhotos').hidden = sub !== 'photos'; $('hVideo').hidden = sub !== 'slideshow' && sub !== 'story'; $('hCollage').hidden = sub !== 'collage';
+  if (sub === 'scrapbook') renderScrap(); else if (sub === 'photos') renderPhotos(); else if (sub === 'collage') openCollage(); else openVideo();
 }
 const emptyBox = () => failed ? `<div class="hempty"><b>Can't reach the trip photos</b>Check your connection. This page keeps trying.</div>`
   : !loaded ? `<div class="hempty">Loading the trip photos…</div>`
@@ -170,7 +171,7 @@ $('hRetry').onclick = () => { if (!uploading && queue.length) run(); };
 $('hUp').ondragover = e => { e.preventDefault(); $('hUp').classList.add('drag'); };
 $('hUp').ondragleave = () => $('hUp').classList.remove('drag');
 $('hUp').ondrop = e => { e.preventDefault(); $('hUp').classList.remove('drag'); addFiles(e.dataTransfer.files); };
-addEventListener('beforeunload', e => { if (uploading || exporting) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (uploading || exporting || drafts.size) e.preventDefault(); });
 
 // ---------- one photo, opened ----------
 let cur = null;
@@ -192,7 +193,7 @@ $('hvWhen').onchange = syncDay;
 $('hvDay').onchange = () => { $('hvWhen').value = $('hvDay').value + 'T' + ($('hvWhen').value.slice(11, 16) || '12:00'); };
 async function keep() {
   const p = cur; if (!p) return; const patch = {}, c = $('hvCap').value.replace(/\s+/g, ' ').trim(), w = $('hvWhen').value;
-  if (c !== (p.caption || '')) patch.caption = c;
+  if (c !== (p.caption || '')) { patch.caption = c; drafts.delete('cap:' + p.id); }
   if (w && w !== p.taken.slice(0, 16)) patch.taken = w + ':00';
   if (Object.keys(patch).length) { Object.assign(p, patch); photos.sort(order); refresh(); if (await call({op: 'edit', id: p.id, ...patch}, 'trip')) toast('Saved'); load(); }
 }
@@ -620,6 +621,110 @@ async function printIt(f) {
   const st = document.createElement('style'), im = $('printImg'), was = im.src, u = URL.createObjectURL(f);
   st.textContent = `@page{size:letter ${co.land ? 'landscape' : 'portrait'};margin:0}@media print{html,body{background:#fff}#printArea img{display:block;width:100vw!important;height:auto;max-height:100vh;object-fit:contain}}`; document.head.append(st);
   im.src = u; await im.decode().catch(() => {}); addEventListener('afterprint', () => { st.remove(); if (was) im.src = was; else im.removeAttribute('src'); URL.revokeObjectURL(u); }, {once: true}); window.print();
+}
+
+// ---------- the scrapbook: the whole trip as one page, day by day ----------
+// Words are either typed by the family or drafted by Claude (the *_auto flags); an edit here always wins.
+const drafts = new Map(); // typed but not saved yet: 'cap:<id>', 'title:<day>', 'body:<day>' -> text
+const LIMIT = {cap: 120, title: 80, body: 2000};
+let scrapHtml = '', scrapLate = false;
+const row = k => story.get(k) || {};
+const words = k => { if (drafts.has(k)) return drafts.get(k); const i = k.indexOf(':'), t = k.slice(0, i), id = k.slice(i + 1); return (t === 'cap' ? (photos.find(p => p.id === id) || {}).caption : row(id)[t]) || ''; };
+const hhmm = p => at(p).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+const partOf = p => { const h = +p.taken.slice(11, 13); return h < 5 ? 'Late night' : h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : h < 20 ? 'Evening' : 'Night'; };
+const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '';
+const people = d => [...new Set(d.map(p => p.by_name).filter(Boolean))];
+const facts = d => `${plural(d.length, 'photo')}${d.length > 1 && hhmm(d[0]) !== hhmm(d.at(-1)) ? ` from ${hhmm(d[0])} to ${hhmm(d.at(-1))}` : ` at ${hhmm(d[0])}`}${people(d).length ? ', by ' + list(people(d)) : ''}.`;
+const edit = (tag, k, cls, hint, label) => `<${tag} class="${cls}" contenteditable="plaintext-only" role="textbox" ${k.startsWith('body') ? 'aria-multiline="true" ' : ''}data-k="${esc(k)}" data-hint="${esc(hint)}" aria-label="${esc(label)}">${esc(words(k))}</${tag}>`;
+
+// Hawaii drawings, used for the banner, the corners and the sample pictures
+const PALM = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><path d="M-7 0C-2-70 4-120 26-178l9 4C18-118 12-66 9 0Z"/><path d="M30-176c-34-30-74-26-98 8 32-14 62-14 98-8ZM30-176c-52-6-80 26-80 66 18-34 42-54 80-66ZM30-176c-10-42-46-60-84-48 34 6 60 20 84 48ZM30-176c12-40 50-54 86-38-34 4-62 14-86 38ZM30-176c46-18 84 4 96 42-26-24-54-38-96-42ZM30-176c36 10 50 42 40 76-6-32-16-56-40-76Z"/></g>`;
+const BLOOM = (x, y, r, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${r / 50})">${[0, 72, 144, 216, 288].map(d => `<path transform="rotate(${d})" d="M0 0C-31-17-22-54 3-50 25-42 19-15 0 0Z" fill="#fff" stroke="#f3dfb4" stroke-width="1.5"/><path transform="rotate(${d})" d="M0 0C-15-9-11-27 1-26 12-22 9-8 0 0Z" fill="#ffc145"/>`).join('')}</g>`;
+const LEAF = c => `<svg viewBox="0 0 200 200" aria-hidden="true"><path fill="${c}" d="M188 12C120 6 52 26 26 78c22-4 36 0 44 8-20-2-40 6-50 24 20-4 36 0 46 10-16 0-28 8-34 24 18-6 32-4 42 4-8 6-12 14-12 26 58-6 116-66 126-162Z"/><path d="M186 14C132 52 86 100 34 186" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4"/></svg>`;
+const SEA = (y, a, b) => `<path d="M0 ${y}H600V450H0Z" fill="${a}"/><path d="M0 ${y + 34}q38-14 75 0t75 0 75 0 75 0 75 0 75 0 75 0 75 0V450H0Z" fill="${b}"/>`;
+const SCENES = {
+  beach: `<path fill="#8fdcf0" d="M0 0h600v450H0z"/><circle cx="470" cy="86" r="42" fill="#fff3b8"/><path d="M0 210 120 130l70 46 90-70 130 104Z" fill="#4d9a78"/>${SEA(210, '#1fa3bd', '#46c3cf')}<path d="M0 350q160-52 330-10t270-20v130H0Z" fill="#ffe2a6"/>${PALM(110, 400, 1.5, '#2b5b46')}<path d="M400 372h120l-14 14h-92Z" fill="#ef5b4c"/><path d="M460 372V300q60 8 74 46-36-16-74-10Z" fill="#fff"/>`,
+  sunset: `<linearGradient id="g" x2="0" y2="1"><stop stop-color="#5a3b86"/><stop offset=".45" stop-color="#f0637a"/><stop offset=".68" stop-color="#ffb35c"/></linearGradient><path fill="url(#g)" d="M0 0h600v450H0z"/><circle cx="300" cy="272" r="66" fill="#fff0bd"/>${SEA(272, '#b8536b', '#6d3c6e')}<path d="M250 300h100M266 322h68M280 344h40" stroke="#ffe0a0" stroke-width="7" stroke-linecap="round"/>${PALM(500, 450, 1.7, '#2c1a3d')}${PALM(70, 460, 1.25, '#2c1a3d')}`,
+  falls: `<path fill="#bfe9e6" d="M0 0h600v450H0z"/><path d="M0 120 130 40l90 70 90-90 120 96 170-60v394H0Z" fill="#2f7d5a"/><path d="M0 240 150 150l100 60v240H0ZM600 220 440 140l-90 70v240h250Z" fill="#1f6247"/><path d="M262 100h74l12 270H250Z" fill="#f4feff"/><path d="M284 104l-8 262M312 104l10 262" stroke="#a9dfe8" stroke-width="7"/><ellipse cx="300" cy="392" rx="190" ry="44" fill="#4cc0c8"/><ellipse cx="300" cy="376" rx="76" ry="16" fill="#fff" opacity=".8"/>${BLOOM(92, 388, 38, 12)}${BLOOM(520, 400, 32, 40)}`,
+  ice: `<path fill="#ffd9c7" d="M0 0h600v450H0z"/><path d="M0 330h600v120H0z" fill="#f59f7c"/><path d="M214 232h172l-62 178h-48Z" fill="#fff"/><path d="M228 272h144l-10 28H238Z" fill="#19a0b5"/><path d="M204 232c-8-110 60-150 96-150s104 40 96 150Z" fill="#ffd23f"/><path d="M204 232c-6-84 30-130 66-144 2 46-6 100-14 144Z" fill="#ef4e63"/><path d="M396 232c6-84-30-130-66-144-2 46 6 100 14 144Z" fill="#36a9e0"/><path d="M352 96 420 20l12 10-66 82Z" fill="#7a4b9a"/>${BLOOM(478, 350, 40, 20)}`,
+  turtle: `<linearGradient id="g" x2="0" y2="1"><stop stop-color="#4fd0dc"/><stop offset="1" stop-color="#0b5f84"/></linearGradient><path fill="url(#g)" d="M0 0h600v450H0z"/><path d="M90 0 40 450h110L190 0ZM330 0l-20 450h90L390 0Z" fill="#fff" opacity=".1"/><g transform="rotate(-14 300 220)"><path d="M220 170c-60-60-110-60-130-30 40 6 70 30 96 74ZM392 176c40-54 84-60 108-34-36 6-62 26-84 62ZM214 268c-40 20-56 50-44 74 26-12 44-30 66-52ZM380 270c36 16 52 42 44 66-26-10-42-26-62-48Z" fill="#6fae62"/><ellipse cx="300" cy="220" rx="116" ry="84" fill="#7a5a34"/><path d="m300 160 44 26v50l-44 28-44-28v-50Z" fill="#b48a4e"/><path d="M256 186l-50-10M344 186l50-10M256 236l-46 18M344 236l46 18M300 160v-24M300 264v38" stroke="#b48a4e" stroke-width="7"/><ellipse cx="442" cy="220" rx="36" ry="26" fill="#6fae62"/><circle cx="456" cy="212" r="5" fill="#14303a"/></g><path d="M0 450c20-70 40-60 50 0 14-90 40-80 46 0ZM500 450c10-80 34-90 44 0 12-60 36-60 56-30v30Z" fill="#ef7a6a"/>`,
+  crater: `<path fill="#ffe7b8" d="M0 0h600v450H0z"/><circle cx="130" cy="96" r="44" fill="#ff9f56"/><path d="M60 300 220 168l60 22 60-40 70 30 150 120Z" fill="#8c6a4f"/><path d="m220 168 60 22-40 110H120ZM410 180l150 120H400Z" fill="#6f523d"/><path d="M0 300q120-30 240-8t360-6v60H0Z" fill="#3f8f62"/>${SEA(330, '#1b93ad', '#3fbcc9')}<g transform="rotate(8 470 330)"><path d="M452 420c-22-90-10-160 18-200 28 40 40 110 18 200Z" fill="#fff"/><path d="M470 226v190" stroke="#ef4e63" stroke-width="9"/></g>`,
+};
+const pic = n => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">${SCENES[n]}</svg>`);
+const SAMPLES = [
+  [['beach', '10:20 AM', 'First look at the water'], ['ice', '3:15 PM', 'Rainbow shave ice'], ['sunset', '6:05 PM', 'Sunset on day one']],
+  [['turtle', '9:30 AM', 'A turtle says hello'], ['beach', '11:45 AM', 'Toes in the sand']],
+  [['falls', '10:10 AM', 'The walk was worth it'], ['ice', '2:40 PM', 'Something cold after the hike'], ['sunset', '6:10 PM', 'Golden hour']],
+  [['crater', '7:50 AM', 'Early climb'], ['turtle', '1:20 PM', 'Snorkel stop']],
+  [['ice', '12:30 PM', 'One of every color'], ['beach', '3:00 PM', 'Beach day, again'], ['crater', '4:45 PM', 'Boards ready']],
+  [['falls', '9:15 AM', 'Goodbye, green hills'], ['beach', '11:30 AM', 'One last swim']],
+];
+const banner = () => `<svg class="sbsky" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sbg" x2="0" y2="1"><stop stop-color="#23406f"/><stop offset=".4" stop-color="#c9476b"/><stop offset=".66" stop-color="#ff9d5c"/></linearGradient></defs>
+  <path fill="url(#sbg)" d="M0 0h1200v420H0z"/><circle cx="600" cy="300" r="92" fill="#ffe9ae"/><path d="M0 300 170 232l120 40 130-26 130 54ZM1200 300l-150-84-110 44-120-10-110 50Z" fill="#6b2f5e"/><path d="M0 300h1200v120H0z" fill="#17607a"/><path d="M520 314h160M546 332h108M566 350h68" stroke="#ffd58c" stroke-width="7" stroke-linecap="round"/>
+  <path d="M0 366q50-20 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0v54H0Z" fill="#0f4a63"/>${PALM(120, 430, 1.75, '#1d1430')}${PALM(250, 440, 1.15, '#1d1430')}${PALM(1040, 432, 1.6, '#1d1430')}</svg>`;
+
+const print = (o, i, wide) => { const r = Math.min(2.2, Math.max(.6, o.w / o.h)), t = [-1.1, .8, -.5, 1.2, .4][i % 5]; // one photo print with its caption
+  return `<figure class="sbp${o.sample ? ' sbsample' : ''}" style="--r:${r.toFixed(3)};--t:${t}deg">${o.sample ? `<div class="sbpic"><img src="${pic(o.sample)}" alt=""><b>Sample</b></div><figcaption><span class="sbcap">${o.caption}</span><small>${o.time}</small></figcaption>`
+    : `<button class="sbpic" data-open="${esc(o.id)}" aria-label="Open photo: ${esc(o.caption || hhmm(o))}"><img src="${esc(wide ? o.url : o.thumb)}" alt="${esc(o.caption || '')}" loading="lazy">${o.fav ? '<i title="Favorite">★</i>' : ''}</button><figcaption>${edit('span', 'cap:' + o.id, 'sbcap', 'Write a caption', 'Photo caption')}<small>${esc(hhmm(o))}${o.by_name ? ' · ' + esc(o.by_name) : ''}</small></figcaption>`}</figure>`; };
+const phone = matchMedia('(max-width:640px)');
+function sbRows(d, seed) { // photos keep their shape; each row holds as many as fit well, favorites get one to themselves
+  const rows = [], most = phone.matches ? 1.45 : 2.7, max = phone.matches ? 2 : 4; let r = [], sum = 0;
+  const cut = () => { if (r.length) rows.push(r); r = []; sum = 0; };
+  d.forEach(p => { const a = Math.min(2.2, Math.max(.6, p.w / p.h)); if (p.fav) { cut(); rows.push([p]); return; } if (r.length && (sum + a > most + .5 || r.length >= max)) cut(); r.push(p); sum += a; if (sum >= most) cut(); });
+  cut(); let i = seed; return rows.map(q => `<div class="sbrow">${q.map(p => print(p, i++, q.length === 1)).join('')}</div>`).join('');
+}
+function moments(d) { // a new time heading after every quiet stretch
+  const out = []; d.forEach(p => { const m = out.at(-1); m && at(p) - at(m.at(-1)) < 75 * 6e4 ? m.push(p) : out.push([p]); }); return out;
+}
+function scrapPage() {
+  const all = new Map(TRIP_DAYS.map(k => [k, []])); days(photos).forEach(d => all.set(dayKey(d[0]), d));
+  const over = localISO(Date.now()).slice(0, 10) > END, chapters = [...all].sort((a, b) => a[0] < b[0] ? -1 : 1).filter(([, d]) => d.length || !over || !photos.length);
+  const auto = photos.some(p => p.caption_auto && p.caption) || [...story.values()].some(s => s.title_auto || s.body_auto);
+  const toc = chapters.map(([k]) => `<button data-go="${k}">${dayName(noon(k))}</button>`).join('');
+  return `<div class="sbhero">${banner()}<div class="sbhi"><p>Aloha</p>${edit('h2', 'title:intro', '', 'Our island days', 'Scrapbook title')}<span>${esc(subtitle())}</span></div></div>
+  <div class="sbintro">${edit('p', 'body:intro', 'sbtext', photos.length ? `${plural(photos.length, 'photo')}${people(photos).length ? ' by ' + list(people(photos)) : ''}. Tap here to write a welcome.` : 'Tap here to write a welcome.', 'Welcome text')}
+    <button class="sea" data-photos>Add photos</button>
+    <small>${auto ? 'Claude drafted some of these words. ' : ''}Tap any title, story or caption to change it. Tap a photo to open it.</small></div>
+  <nav class="sbtoc" aria-label="Days">${toc}</nav>
+  ${chapters.map(([k, d], n) => { const o = noon(k), i = TRIP_DAYS.indexOf(k), s = SAMPLES[i];
+    return `<section class="sbday sb${n % 3}" id="sb-${k}"><span class="sbleaf">${LEAF('currentColor')}</span><header><b class="sbnum">${dayName(o)}</b><span>${esc(longDay(o))}</span></header>
+    ${edit('h3', 'title:' + k, '', 'Give this day a title', 'Title for ' + dayName(o))}${edit('p', 'body:' + k, 'sbtext', d.length ? facts(d) + ' Tap here to tell the story.' : 'The story of this day goes here.', 'Story for ' + dayName(o))}
+    ${d.length ? moments(d).map((m, j) => `<h4>${partOf(m[0])}<small>${esc(hhmm(m[0]))}</small></h4>${sbRows(m, j + n)}`).join('')
+      : `<div class="sbrow">${(s || []).map((q, j) => print({sample: q[0], w: 4, h: 3, time: q[1], caption: q[2]}, j + n)).join('')}</div><p class="sbnote">These are sample pictures. They go away when this day gets its first photo. <button class="ghost" data-add="${k}">+ Add photos to ${dayName(o)}</button></p>`}</section>`; }).join('')}
+  <p class="sbend"><svg viewBox="0 0 120 50" aria-hidden="true">${BLOOM(26, 26, 18)}${BLOOM(60, 24, 23, 30)}${BLOOM(94, 26, 18, 12)}</svg>Mahalo</p>`;
+}
+const typing = () => { const a = document.activeElement; return a && a.dataset.k && $('hScrap').contains(a) ? a : null; };
+function renderScrap() {
+  if (!loaded) { $('sbPage').innerHTML = emptyBox(); scrapHtml = ''; return; }
+  if (typing()) { scrapLate = true; return; } // never pull the page out from under someone who is writing
+  scrapLate = false; const h = scrapPage(); if (h !== scrapHtml) { $('sbPage').innerHTML = h; scrapHtml = h; }
+}
+function unsaved() { $('sbSave').hidden = !drafts.size; $('sbSaveT').textContent = drafts.size === 1 ? '1 change is not saved yet.' : drafts.size + ' changes are not saved yet.'; }
+async function saveWords(k) {
+  const v = drafts.get(k), i = k.indexOf(':'), t = k.slice(0, i), id = k.slice(i + 1);
+  const good = await call(t === 'cap' ? {op: 'edit', id, caption: v} : {op: 'story', key: id, [t]: v}, 'trip');
+  if (good && drafts.get(k) === v) {
+    drafts.delete(k); if (t === 'cap') { const p = photos.find(q => q.id === id); if (p) Object.assign(p, {caption: v, caption_auto: false}); } else story.set(id, {...row(id), key: id, [t]: v, [t + '_auto']: false});
+  }
+  unsaved(); return good;
+}
+{
+  const box = $('hScrap'); let was = '';
+  box.addEventListener('focusin', e => { if (e.target.dataset.k) was = e.target.innerText; });
+  box.addEventListener('input', e => { const el = e.target; if (el.dataset.k && !el.innerText.trim()) el.textContent = ''; }); // so the hint comes back
+  box.addEventListener('keydown', e => { const el = e.target; if (!el.dataset.k || e.isComposing) return; if (e.key === 'Escape') { el.textContent = was; el.blur(); } else if (e.key === 'Enter' && !el.dataset.k.startsWith('body')) { e.preventDefault(); el.blur(); } });
+  box.addEventListener('focusout', async e => {
+    const el = e.target, k = el.dataset.k; if (!k) return; const t = k.split(':')[0], full = t === 'body' ? el.innerText.replace(/\n{3,}/g, '\n\n').trim() : el.innerText.replace(/\s+/g, ' ').trim(), v = full.slice(0, LIMIT[t]).trim();
+    if (el.innerText !== v) el.textContent = v;
+    if (v !== words(k)) { if (v !== full) toast(`That was a little long, so it was cut to ${LIMIT[t]} letters.`); drafts.set(k, v); if (!scrapLate) scrapHtml = scrapPage(); if (await saveWords(k)) { if (v === full) toast('Saved'); load(); } }
+    setTimeout(() => { if (scrapLate && sub === 'scrapbook') renderScrap(); }, 300);
+  });
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.open) openPhoto(b.dataset.open);
+    else if (b.dataset.go) document.getElementById('sb-' + b.dataset.go).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+    else if (b.dataset.add || 'photos' in b.dataset) { sub = 'photos'; refresh(); if (b.dataset.add) { addDay = b.dataset.add; $('hDayFiles').click(); } else $('hUp').scrollIntoView({block: 'center'}); } };
+  $('sbRetry').onclick = async () => { for (const k of [...drafts.keys()]) if (!await saveWords(k)) return; toast('Saved'); load(); };
+  phone.addEventListener('change', () => { if (visible() && sub === 'scrapbook') renderScrap(); });
 }
 
 // ---------- start ----------

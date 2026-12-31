@@ -13,6 +13,8 @@ const MAX_PHOTOS = 1100; // keeps the trip inside the free 1 GB of storage
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const TAKEN = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+// longer text keeps its line breaks
+const para = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");
 const when = (v: unknown) => (typeof v === "string" && TAKEN.test(v) && !Number.isNaN(Date.parse(v + "Z")) ? v : null);
 const side = (v: unknown) => { const n = Math.round(Number(v)); return n >= 1 && n <= 4096 ? n : null; };
 function jpeg(v: unknown, max: number): Uint8Array | null {
@@ -59,7 +61,8 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     const row: Record<string, unknown> = {};
-    if (b.caption !== undefined) row.caption = str(b.caption, 120) || null;
+    // "" (not null) remembers that someone cleared it on purpose, so it is not drafted again
+    if (b.caption !== undefined) { row.caption = str(b.caption, 120); row.caption_auto = false; }
     if (typeof b.fav === "boolean") row.fav = b.fav;
     if (b.taken !== undefined) { const t = when(b.taken); if (!t) return json({ error: "Bad date" }, 400); row.taken = t; }
     if (!Object.keys(row).length) return json({ error: "Nothing to change" }, 400);
@@ -72,6 +75,15 @@ Deno.serve(async (req) => {
     if (b.title !== undefined) row.title = str(b.title, 80) || null;
     if (b.sub !== undefined) row.sub = str(b.sub, 80) || null;
     const { error } = await sb.from("trip_settings").upsert(row);
+    return error ? json({ error: error.message }, 500) : json({ ok: true });
+  }
+  if (b.op === "story") {
+    const key = String(b.key); if (key !== "intro" && !/^\d{4}-\d\d-\d\d$/.test(key)) return json({ error: "Bad day" }, 400);
+    const row: Record<string, unknown> = { key };
+    if (b.title !== undefined) { row.title = str(b.title, 80); row.title_auto = false; }
+    if (b.body !== undefined) { row.body = para(b.body, 2000); row.body_auto = false; }
+    if (Object.keys(row).length < 2) return json({ error: "Nothing to change" }, 400);
+    const { error } = await sb.from("trip_story").upsert(row);
     return error ? json({ error: error.message }, 500) : json({ ok: true });
   }
   return json({ error: "Unknown action" }, 400);
